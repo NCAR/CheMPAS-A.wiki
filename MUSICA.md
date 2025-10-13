@@ -1,8 +1,8 @@
 # MPAS MUSICA Development
 
-## **mpas_musica.F**
+### **mpas_musica.F**
 
-### log MICM config variables
+* log MICM config variables
 
 ```
         micm_version = get_micm_version()
