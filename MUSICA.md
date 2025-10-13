@@ -1,7 +1,6 @@
 # MPAS MUSICA Development
 
-`
-        micm_version = get_micm_version()
+        `micm_version = get_micm_version()
 
         call mpas_log_write('Initializing MUSICA chemistry package...')
         call mpas_log_write('MICM version: ' // micm_version%value_)
@@ -17,5 +16,4 @@
             do i_species = 1, map%size( )
                 call mpas_log_write('MICM species: ' // map%name(i_species))
             end do
-        end associate
-`
+        end associate`
