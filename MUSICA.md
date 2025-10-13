@@ -4,7 +4,7 @@
 
 * log MICM config variables
 
-```
+```fortran
         micm_version = get_micm_version()
 
         call mpas_log_write('Initializing MUSICA chemistry package...')
