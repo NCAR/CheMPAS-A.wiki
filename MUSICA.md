@@ -2,7 +2,22 @@
 
 ## PR #2
 
-### mpas_musica.F
+### Updates to chemistry/mpas_atm_chemistry.F
+
+
+```fortran
+#ifdef MPAS_USE_MUSICA
+        call mpas_pool_get_config(configs, 'config_micm_file', filepath_ptr)
+
+        call musica_init(filepath_ptr, nVertLevels, error_code, error_message)
+
+        if (error_code /= 0) then
+            call mpas_log_write(error_message)
+        end if
+#endif
+```
+
+### Update to chemistry/musica/mpas_musica.F
 
 * log MICM config variables
 
@@ -84,7 +99,7 @@ cat chapman.json
 ...
 ```
 
-### Test
+### Test logs
 
 ```
 grep MICM log.atmosphere.0000.out 
