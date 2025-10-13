@@ -2,7 +2,7 @@
 
 ## PR #2
 
-### **mpas_musica.F**
+### mpas_musica.F
 
 * log MICM config variables
 
@@ -24,6 +24,13 @@
                 call mpas_log_write('MICM species: ' // map%name(i_species))
             end do
         end associate
+```
+
+### MUSICA block in namelist.atmosphere
+```
+&musica
+    config_micm_file = 'chapman.json'
+/
 ```
 
 ```
