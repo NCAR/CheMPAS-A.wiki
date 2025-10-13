@@ -25,3 +25,17 @@
             end do
         end associate
 ```
+
+```
+grep MICM log.atmosphere.0000.out 
+```
+
+```
+   - MICM version: 3.9.0
+ MICM version: 3.9.0
+ MICM number of grid cells: 40
+ MICM species: O
+ MICM species: O1D
+ MICM species: O2
+ MICM species: O3
+```
