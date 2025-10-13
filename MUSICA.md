@@ -33,6 +33,8 @@
 /
 ```
 
+### MICM JSON config chapman.json
+
 ```
 cat chapman.json 
 ```
@@ -81,6 +83,8 @@ cat chapman.json
   ]
 ...
 ```
+
+### Test
 
 ```
 grep MICM log.atmosphere.0000.out 
