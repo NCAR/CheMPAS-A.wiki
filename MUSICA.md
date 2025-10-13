@@ -27,6 +27,55 @@
 ```
 
 ```
+cat chapman.json 
+```
+
+```
+{
+  "version": "1.0.0",
+  "name": "Chapman",
+  "species": [
+    {
+      "name": "M",
+      "tracer type": "THIRD_BODY"
+    },
+    {
+      "name": "O2",
+      "tracer type": "CONSTANT"
+    },
+    {
+      "name": "O",
+      "absolute tolerance": 1e-12
+    },
+    {
+      "name": "O1D",
+      "absolute tolerance": 1e-12
+    },
+    {
+      "name": "O3",
+      "absolute tolerance": 1e-12,
+      "molecular weight [kg mol-1]": 0.048,
+      "__long name": "ozone",
+      "__atoms": 3,
+      "__do advect": true
+    }
+  ],
+  "phases": [
+    {
+      "name": "gas",
+      "species": [
+        "M",
+        "O",
+        "O2",
+        "O3",
+        "O1D"
+      ]
+    }
+  ]
+...
+```
+
+```
 grep MICM log.atmosphere.0000.out 
 ```
 
