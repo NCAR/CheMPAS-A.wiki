@@ -41,6 +41,18 @@
         end associate
 ```
 
+### Updates to Registry.xml
+```xml
+#ifdef MPAS_USE_MUSICA
+        <nml_record name="musica" in_defaults="true">
+                <nml_option name="config_micm_file" type="character" default_value=""
+                     units="-"
+                     description="MICM configuration file name"
+                     possible_values="Any valid filename"/>
+        </nml_record>
+#endif
+```
+
 ### MUSICA block in namelist.atmosphere
 ```
 &musica
