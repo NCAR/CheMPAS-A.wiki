@@ -1,5 +1,3 @@
-# MPAS MUSICA Development
-
 ## PR #2 MICM config in MPAS namelist, MICM to MPAS initialization errors
 
 ### Updates to chemistry/mpas_atm_chemistry.F
@@ -23,7 +21,15 @@
 
 ```fortran
         if (error_code /= 0) then
-            call mpas_log_write(error_message, messageType=MPAS_LOG_ERR)
+            if (musica_warn) then
+                call mpas_log_write(error_message, messageType=MPAS_LOG_WARN)
+            else if (musica_err) then
+                call mpas_log_write(error_message, messageType=MPAS_LOG_ERR)
+            else if (musica_crit) then
+                call mpas_log_write(error_message, messageType=MPAS_LOG_CRIT)
+            else
+                ...
+            end if
         end if
 ```
 
