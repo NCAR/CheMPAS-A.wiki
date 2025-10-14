@@ -56,58 +56,43 @@
 ### MUSICA block in namelist.atmosphere
 ```
 &musica
-    config_micm_file = 'chapman.json'
+    config_micm_file = 'chapman.yaml'
 /
 ```
 
-### MICM JSON config chapman.json
+### MICM YAML config chapman.yaml
 
 ```
-cat chapman.json 
+cat chapman.yaml
 ```
 
 ```
-{
-  "version": "1.0.0",
-  "name": "Chapman",
-  "species": [
-    {
-      "name": "M",
-      "is third body": true
-    },
-    {
-      "name": "O2",
-      "__tracer type": "CONSTANT"
-    },
-    {
-      "name": "O",
-      "__absolute tolerance": 1e-12
-    },
-    {
-      "name": "O1D",
-      "__absolute tolerance": 1e-12
-    },
-    {
-      "name": "O3",
-      "molecular weight [kg mol-1]": 0.048,
-      "__absolute tolerance": 1e-12,
-      "__long name": "ozone",
-      "__atoms": 3,
-      "__do advect": true
-    }
-  ],
-  "phases": [
-    {
-      "name": "gas",
-      "species": [
-        "M",
-        "O",
-        "O2",
-        "O3",
-        "O1D"
-      ]
-    }
-  ]
+version: "1.0.0"
+name: Chapman
+species:
+  - name: M
+    is third body: true
+  - name: O2
+    __tracer type: CONSTANT
+  - name: O
+    __absolute tolerance: 1e-12
+  - name: O1D
+    __absolute tolerance: 1e-12
+  - name: O3
+    molecular weight [kg mol-1]: 0.048
+    __absolute tolerance: 1e-12
+    __long name: ozone
+    __atoms: 3
+    __do advect: true
+
+phases:
+  - name: gas
+    species:
+      - M
+      - O
+      - O2
+      - O3
+      - O1D
 ...
 ```
 
