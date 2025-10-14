@@ -6,6 +6,9 @@
 
 ```fortran
 #ifdef MPAS_USE_MUSICA
+        call mpas_pool_get_dimension(dimensions, 'nVertLevels', nVertLevels_ptr)
+        nVertLevels = nVertLevels_ptr
+
         call mpas_pool_get_config(configs, 'config_micm_file', filepath_ptr)
 
         call musica_init(filepath_ptr, nVertLevels, error_code, error_message)
@@ -14,6 +17,14 @@
             call mpas_log_write(error_message)
         end if
 #endif
+```
+
+* need to map MUSICA errors onto MPAS log types WARN, ERR, CRIT
+
+```fortran
+        if (error_code /= 0) then
+            call mpas_log_write(error_message, messageType=MPAS_LOG_ERR)
+        end if
 ```
 
 ### Updates to chemistry/musica/mpas_musica.F
