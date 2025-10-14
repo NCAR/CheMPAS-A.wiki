@@ -17,6 +17,8 @@
 #endif
 ```
 
+# **Discussion**
+
 * _need to map MUSICA errors onto MPAS log types WARN, ERR, CRIT_
 
 ```fortran
