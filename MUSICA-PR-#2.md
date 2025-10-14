@@ -19,7 +19,7 @@
 #endif
 ```
 
-* need to map MUSICA errors onto MPAS log types WARN, ERR, CRIT
+* _need to map MUSICA errors onto MPAS log types WARN, ERR, CRIT_
 
 ```fortran
         if (error_code /= 0) then
