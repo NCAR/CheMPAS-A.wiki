@@ -102,7 +102,7 @@ phases:
 grep MICM log.atmosphere.0000.out 
 ```
 
-* champman.yaml
+* chapman.yaml
 
 ```
  MICM version: 3.9.0
