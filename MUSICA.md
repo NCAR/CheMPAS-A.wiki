@@ -1,9 +1,8 @@
 # MPAS MUSICA Development
 
-## PR #2
+## PR #2 MICM config in MPAS namelist, MICM to MPAS initialization errors
 
 ### Updates to chemistry/mpas_atm_chemistry.F
-
 
 ```fortran
 #ifdef MPAS_USE_MUSICA
@@ -17,7 +16,7 @@
 #endif
 ```
 
-### Update to chemistry/musica/mpas_musica.F
+### Updates to chemistry/musica/mpas_musica.F
 
 * log MICM config variables
 
