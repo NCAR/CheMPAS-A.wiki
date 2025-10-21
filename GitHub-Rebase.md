@@ -23,7 +23,7 @@ upstream        https://github.com/MPAS-Dev/MPAS-Model (push)
 >> git checkout musica_micm_stubs
 
 # Create a backup branch just in case
->> git branch backup/musica_micm_stubs-$(date +Y%m%d)
+>> git branch backup/musica_micm_stubs-$(date +%Y%m%d)
 
 # In editor, for each commit message, keep (pick),
 # or change to squash (s), or remove fixup (f).
