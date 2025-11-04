@@ -12,27 +12,9 @@
         call musica_init(filepath_ptr, nVertLevels, error_code, error_message)
 
         if (error_code /= 0) then
-            call mpas_log_write(error_message)
+            call mpas_log_write(error_message, messageType=MPAS_LOG_CRIT)
         end if
 #endif
-```
-
-### **Discussion**
-
-* _need to map MUSICA errors onto MPAS log types WARN, ERR, CRIT_
-
-```fortran
-        if (error_code /= 0) then
-            if (musica_warn) then
-                call mpas_log_write(error_message, messageType=MPAS_LOG_WARN)
-            else if (musica_err) then
-                call mpas_log_write(error_message, messageType=MPAS_LOG_ERR)
-            else if (musica_crit) then
-                call mpas_log_write(error_message, messageType=MPAS_LOG_CRIT)
-            else
-                ...
-            end if
-        end if
 ```
 
 ### Updates to chemistry/musica/mpas_musica.F
