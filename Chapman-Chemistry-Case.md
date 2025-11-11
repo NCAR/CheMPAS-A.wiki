@@ -70,6 +70,8 @@ $$
 
 ## MPAS MICM Chapman Chemistry Case atmosphere Core
 
+### chapman.yaml
+
 ```
 version: "1.0.0"
 name: Chapman
