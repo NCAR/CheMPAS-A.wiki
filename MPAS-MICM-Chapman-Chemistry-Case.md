@@ -1,4 +1,4 @@
-## PR #3
+## MPAS MICM Chapman Chemistry Case
 
 ```xml
 <var name="O" array_group="passive" units="kg kg^{-1}"
@@ -6,6 +6,40 @@
 
 <var name="O3" array_group="passive" units="kg kg^{-1}"
     description="Ozone mixing ratio"/>
+```
+
+### Updates to core_init_atmosphere/mpas_init_atm_cases.F90
+
+```fortran
+   subroutine init_chem_chapman(mesh, state)
+
+      implicit none
+
+      type (mpas_pool_type), intent(in) :: mesh
+      type (mpas_pool_type), intent(inout) :: state
+
+      integer, pointer :: nCells
+      integer, pointer :: nVertLevels
+
+      integer, pointer :: index_O
+      integer, pointer :: index_O3
+
+      real (kind=RKIND), dimension(:,:,:), pointer :: scalars
+
+      call mpas_log_write('Chapman chemistry case')
+
+      call mpas_pool_get_dimension(mesh, 'nCells', nCells)
+      call mpas_pool_get_dimension(mesh, 'nVertLevels', nVertLevels)
+
+      call mpas_pool_get_array(state, 'scalars', scalars)
+
+      call mpas_pool_get_dimension(state, 'index_O',  index_O)
+      call mpas_pool_get_dimension(state, 'index_O3', index_O3)
+
+      scalars(index_O,  1:nVertLevels, 1:nCells) = 0.0
+      scalars(index_O3, 1:nVertLevels, 1:nCells) = 0.0
+
+   end subroutine init_chem_chapman
 ```
 
 ```
