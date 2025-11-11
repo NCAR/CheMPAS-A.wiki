@@ -1,4 +1,4 @@
-## MPAS MICM Chapman Chemistry Case
+## MPAS MICM Chapman Chemistry Case init_atmosphere Core
 
 ### Simple Chapman Mechanism
 $$
@@ -59,6 +59,8 @@ $$
 
    end subroutine init_chem_chapman
 ```
+
+## MPAS MICM Chapman Chemistry Case atmosphere Core
 
 ```
 version: "1.0.0"
