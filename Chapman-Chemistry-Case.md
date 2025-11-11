@@ -1,5 +1,19 @@
 ## MPAS MICM Chapman Chemistry Case
 
+### Simple Chapman Mechanism
+$$
+\mathrm{O_2} + \gamma \rightarrow \mathrm{O}  + \mathrm{O}
+$$
+$$
+\mathrm{O} + \mathrm{O_2} + \mathrm{M} \rightarrow \mathrm{O_3}  + \mathrm{M}
+$$
+$$
+\mathrm{O_3} + \gamma \rightarrow \mathrm{O}  + \mathrm{O_2}
+$$
+$$
+\mathrm{O} + \mathrm{O_3} \rightarrow \mathrm{O_2}  + \mathrm{O_2}
+$$
+
 ### Updates to core_init_atmosphere/Registry.xml
 
 ```xml
