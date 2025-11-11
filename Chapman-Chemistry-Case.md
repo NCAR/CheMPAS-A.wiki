@@ -1,4 +1,4 @@
-## MPAS MICM Chapman Chemistry Case init_atmosphere Core
+## Test Cases
 
 ### Simple Chapman Mechanism
 $$
@@ -15,6 +15,8 @@ $$
 $$
 
 ### Chapman Mechanism with NOx
+
+## MPAS MICM Chapman Chemistry Case init_atmosphere Core
 
 ### core_init_atmosphere/Registry.xml
 
