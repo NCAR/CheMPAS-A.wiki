@@ -1,5 +1,7 @@
 ## MPAS MICM Chapman Chemistry Case
 
+### Updates to core_init_atmosphere/Registry.xml
+
 ```xml
 <var name="O" array_group="passive" units="kg kg^{-1}"
     description="Atomic oxygen mixing ratio"/>
