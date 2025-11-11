@@ -1,4 +1,4 @@
-## PR #2 MICM config in MPAS namelist, MICM to MPAS initialization errors
+## MICM config in MPAS namelist, MICM to MPAS initialization errors
 
 ### Updates to chemistry/mpas_atm_chemistry.F
 
