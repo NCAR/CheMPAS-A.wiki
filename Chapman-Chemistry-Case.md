@@ -16,7 +16,7 @@ $$
 
 ### Chapman Mechanism with NOx
 
-### Updates to core_init_atmosphere/Registry.xml
+### core_init_atmosphere/Registry.xml
 
 ```xml
 <var name="O" array_group="passive" units="kg kg^{-1}"
@@ -26,7 +26,13 @@ $$
     description="Ozone mixing ratio"/>
 ```
 
-### Updates to core_init_atmosphere/mpas_init_atm_cases.F90
+### namelist.init_atmosphere
+```
+&chemistry
+    config_init_chapman = false
+```
+
+### core_init_atmosphere/mpas_init_atm_cases.F90
 
 ```fortran
    subroutine init_chem_chapman(mesh, state)
