@@ -14,6 +14,8 @@ $$
 \mathrm{O} + \mathrm{O_3} \rightarrow \mathrm{O_2}  + \mathrm{O_2}
 $$
 
+### Chapman Mechanism with NOx
+
 ### Updates to core_init_atmosphere/Registry.xml
 
 ```xml
