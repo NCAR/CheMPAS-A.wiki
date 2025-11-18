@@ -64,3 +64,5 @@
 
     end subroutine musica_step
 ```
+
+[CAM-SIMA MUSICA MICM](https://github.com/ESCOMP/atmospheric_physics/tree/main/schemes/musica/micm)
