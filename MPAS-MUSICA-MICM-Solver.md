@@ -71,4 +71,9 @@
 
 ## MPAS MICM State Coupling
 
-[CAM-SIMA MUSICA MICM](https://github.com/ESCOMP/atmospheric_physics/tree/main/schemes/musica/micm)
+* Adapt `update_micm_state` and `extract_mixing_ratios_from_state` from CAM-SIMA MUSICA
+* [CAM-SIMA MUSICA MICM](https://github.com/ESCOMP/atmospheric_physics/tree/main/schemes/musica/micm)
+
+### update_micm_state
+
+### extract_mixing_ratios_from_state
