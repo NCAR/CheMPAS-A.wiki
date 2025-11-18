@@ -1,5 +1,7 @@
 ### mpas_atm_chemistry module
 
+* Note type conversion from `RKIND` to `real64` via assignment `time_step = dt`
+
 ```Fortran
     subroutine chemistry_step(dt)
     
