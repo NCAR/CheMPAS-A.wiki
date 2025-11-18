@@ -1,3 +1,7 @@
+# MPAS MUSICA MICM Solver
+
+## MICM State Updates within MPAS
+
 ### mpas_atm_chemistry module
 
 * Note type conversion from `RKIND` to `real64` via assignment `time_step = dt`
@@ -64,5 +68,7 @@
 
     end subroutine musica_step
 ```
+
+## MPAS MICM State Coupling
 
 [CAM-SIMA MUSICA MICM](https://github.com/ESCOMP/atmospheric_physics/tree/main/schemes/musica/micm)
