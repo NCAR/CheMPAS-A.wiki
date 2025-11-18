@@ -30,3 +30,35 @@
 
     end subroutine chemistry_step
 ```
+
+### mpas_musica module
+```Fortran
+    subroutine musica_step(time_step, error_code, error_message)
+        
+        use iso_fortran_env, only: real64
+
+        use musica_micm, only : solver_stats_t
+        use musica_util, only : error_t, string_t
+
+        use mpas_log, only : mpas_log_write
+
+        real(real64), intent(in) :: time_step
+
+        integer,                       intent(out) :: error_code
+        character(len=:), allocatable, intent(out) :: error_message
+
+        type(string_t)       :: solver_state
+        type(solver_stats_t) :: solver_stats
+        type(error_t)        :: error
+
+        call mpas_log_write('[MUSICA] Stepping MICM solver...')
+
+        call micm%solve(time_step, state, solver_state, solver_stats, error)
+        if (has_error_occurred(error, error_message, error_code)) return
+
+        if (solver_state%get_char_array() /= 'Converged') then
+            call mpas_log_write('[MUSICA Warning] MICM solver failure')
+        end if
+
+    end subroutine musica_step
+```
