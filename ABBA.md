@@ -7,10 +7,14 @@
 - User defined MICM reactions so concentration units can be arbitrary
 - Run stand alone and running within CheMPAS
 
+---
+
 ### System
 $$
 AB \leftrightarrow A + B
 $$
+
+---
 
 ### Expected equilibrium
 With rate constants $k_f = 2.0$ for $AB \rightarrow A + B$ and $k_r = 1.0$ for $A + B \rightarrow AB$, starting from $[AB] = 1$, $[A] = 0$, $[B] = 0$ in a closed box:
@@ -43,12 +47,16 @@ So at equilibrium:
 
 These values match the defaults if USER_DEFINED reactions follow simple mass-action kinetics.
 
+---
+
 Single-grid-cell box model using the MUSICA MICM Fortran API and the ABBA user-defined mechanism (`abba.yaml`). Defaults: 1 s time step, 4 s total integration, initial AB=1, A=0, B=0. Prints a formatted table of time, concentrations, and solver step counts per call plus solver statistics.
 
 ## Files
 - `abba_box.F90` – driver program (shown in sections below).
 - `abba.yaml` – three-species mechanism with two `USER_DEFINED` reactions (AB → A+B and reverse).
 - `Makefile` – builds `abba_box.x` via pkg-config `musica-fortran`.
+
+---
 
 ## Build
 ```sh
@@ -63,6 +71,8 @@ Ensure MUSICA is loaded or `PKG_CONFIG_PATH` points to `musica-fortran.pc`.
 Examples:
 - `./abba_box.x`              # dt=1.0, total_time=4.0
 - `./abba_box.x 0.5 8.0`     # dt=0.5, total_time=8.0
+
+---
 
 ## Program Walkthrough (complete code, sectioned)
 
@@ -83,7 +93,12 @@ species:
     __absolute tolerance: 1e-4
     __long name: molecule_AB
     __do advect: true
+```
 
+---
+
+### Mechanism (phases and reactions)
+```yaml
 phases:
   - name: gas
     species:
@@ -119,6 +134,8 @@ reactions:
     name: reverse_A_B_to_AB
 ```
 
+---
+
 ## Program Walkthrough (complete code, sectioned)
 
 ### Program header and constants
@@ -140,6 +157,8 @@ program abba_box
   character(len=*), parameter :: CONFIG_FILE = "abba.yaml"
 ```
 
+---
+
 ### State, arrays, and runtime options
 ```fortran
   type(error_t)           :: error
@@ -156,6 +175,8 @@ program abba_box
   character(len=256) :: arg
 ```
 
+---
+
 ### Allocation and initial conditions
 ```fortran
   allocate(temperature(NUM_LEVELS), pressure(NUM_LEVELS), &
@@ -169,6 +190,8 @@ program abba_box
   init_a = 0.0_real64
   init_b = 0.0_real64
 ```
+
+---
 
 ### CLI overrides and run setup
 ```fortran
@@ -194,6 +217,8 @@ program abba_box
        " s, steps=", num_steps, ", total T=", total_time
 ```
 
+---
+
 ### MICM setup and initial state
 ```fortran
   micm => micm_t(CONFIG_FILE, RosenbrockStandardOrder, error)
@@ -212,6 +237,8 @@ program abba_box
   call assign_rate_parameters(state)
 ```
 
+---
+
 ### Species indexing and initial table row
 ```fortran
   cell_stride = state%species_strides%grid_cell
@@ -228,6 +255,8 @@ program abba_box
   call print_table_row(state, elapsed, cell_stride, var_stride, ab_index, &
        a_index, b_index, 0_int64)
 ```
+
+---
 
 ### Time-stepping loop
 ```fortran
@@ -248,6 +277,8 @@ program abba_box
   if (associated(micm)) deallocate(micm)
 ```
 
+---
+
 ### Error handling helper
 ```fortran
 contains
@@ -265,6 +296,8 @@ contains
     stop 1
   end subroutine ensure_success
 ```
+
+---
 
 ### Condition loading and species setters
 ```fortran
@@ -302,6 +335,8 @@ contains
   end subroutine set_species_profile
 ```
 
+---
+
 ### Rate parameters (placeholder)
 ```fortran
   subroutine assign_rate_parameters(state)
@@ -321,6 +356,8 @@ contains
     end do
   end subroutine assign_rate_parameters
 ```
+
+---
 
 ### Tabular output helpers
 ```fortran
@@ -349,27 +386,33 @@ contains
   end subroutine print_table_row
 ```
 
+---
+
 ### Solver statistics dump
 ```fortran
   subroutine print_solver_stats(stats)
     type(solver_stats_t), intent(in) :: stats
-    write(*,'(/,a)') "Solver statistics:"
-    write(*,'(a,i0)') "  function calls: ", stats%function_calls()
-    write(*,'(a,i0)') "  jacobian updates: ", stats%jacobian_updates()
-    write(*,'(a,i0)') "  number of steps: ", stats%number_of_steps()
-    write(*,'(a,i0)') "  accepted: ", stats%accepted()
-    write(*,'(a,i0)') "  rejected: ", stats%rejected()
-    write(*,'(a,i0)') "  LU decompositions: ", stats%decompositions()
-    write(*,'(a,i0)') "  linear solves: ", stats%solves()
-    write(*,'(a,f10.3)') "  final time (s): ", stats%final_time()
+  write(*,'(/,a)') "Solver statistics:"
+  write(*,'(a,i0)') "  function calls: ", stats%function_calls()
+  write(*,'(a,i0)') "  jacobian updates: ", stats%jacobian_updates()
+  write(*,'(a,i0)') "  number of steps: ", stats%number_of_steps()
+  write(*,'(a,i0)') "  accepted: ", stats%accepted()
+  write(*,'(a,i0)') "  rejected: ", stats%rejected()
+  write(*,'(a,i0)') "  LU decompositions: ", stats%decompositions()
+  write(*,'(a,i0)') "  linear solves: ", stats%solves()
+  write(*,'(a,f10.3)') "  final time (s): ", stats%final_time()
   end subroutine print_solver_stats
 
 end program abba_box
 ```
 
+---
+
 ## Notes
 - The per-step `steps` column shows the internal solver step count for that `micm%solve` call (not cumulative).
 - For cumulative stats, use the printed solver statistics after the loop.
+
+---
 
 ## Example output (dt=1.0 s, total_time=4.0 s)
 ```
