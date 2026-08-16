@@ -1,0 +1,235 @@
+{
+  "__description": [
+    "TUV-x configuration for the tropospheric Ox-HOx-NOx-CO-CH4 mechanism",
+    "(tropo_ch4nox.yaml): eight photolysis rates jO3_O1D, jO3_O, jNO2,",
+    "jH2O2, jCH2O_a, jCH2O_b, jCH3OOH, jHNO3. Reaction `name` fields match",
+    "tropo_ch4nox.yaml exactly so MICM PHOTO.<name> lookups resolve.",
+    "Cross-section / quantum-yield types and data files copied verbatim from",
+    "MUSICA's bundled TS1 config (ts1_tsmlt.json): jo3_a->jO3_O1D,",
+    "jo3_b->jO3_O, jno2->jNO2, jh2o2->jH2O2, jch2o_a->jCH2O_a (H+HCO radical",
+    "channel), jch2o_b->jCH2O_b (H2+CO molecular channel), jch3ooh->jCH3OOH,",
+    "jhno3->jHNO3.",
+    "There is no jO2 here: O2 photolysis is a stratospheric Chapman term and",
+    "is absent from the tropospheric mechanism.",
+    "Air, O3, O2, temperature, and height profiles come from the MPAS host",
+    "state via mpas_tuvx.F; do not declare them here."
+  ],
+  "enable diagnostics": false,
+  "O2 absorption": {
+    "cross section parameters file": "data/cross_sections/O2_parameters.txt"
+  },
+  "grids": [
+    {
+      "name": "wavelength",
+      "type": "from csv file",
+      "units": "nm",
+      "file path": "data/grids/wavelength/cam.csv"
+    }
+  ],
+  "profiles": [
+    {
+      "name": "surface albedo",
+      "type": "from config file",
+      "units": "none",
+      "uniform value": 0.10,
+      "grid": {
+        "name": "wavelength",
+        "units": "nm"
+      }
+    },
+    {
+      "name": "extraterrestrial flux",
+      "type": "extraterrestrial flux",
+      "units": "photon cm-2 s-1",
+      "file path": [
+        "data/profiles/solar/susim_hi.flx",
+        "data/profiles/solar/atlas3_1994_317_a.dat",
+        "data/profiles/solar/sao2010.solref.converted",
+        "data/profiles/solar/neckel.flx"
+      ],
+      "interpolator": ["", "", "", "fractional target"]
+    }
+  ],
+  "radiative transfer": {
+    "solver": {
+      "type": "delta eddington"
+    },
+    "cross sections": [
+      {
+        "name": "air",
+        "type": "air"
+      },
+      {
+        "name": "O3",
+        "netcdf files": [
+          { "file path": "data/cross_sections/O3_1.nc" },
+          { "file path": "data/cross_sections/O3_2.nc" },
+          { "file path": "data/cross_sections/O3_3.nc" },
+          { "file path": "data/cross_sections/O3_4.nc" }
+        ],
+        "type": "O3"
+      },
+      {
+        "name": "O2",
+        "netcdf files": [
+          {
+            "file path": "data/cross_sections/O2_1.nc",
+            "lower extrapolation": { "type": "boundary" }
+          }
+        ],
+        "type": "base"
+      }
+    ],
+    "radiators": [
+      {
+        "name": "air",
+        "type": "base",
+        "treat as air": true,
+        "cross section": "air",
+        "vertical profile": "air",
+        "vertical profile units": "molecule cm-3"
+      },
+      {
+        "name": "O2",
+        "type": "base",
+        "cross section": "O2",
+        "vertical profile": "O2",
+        "vertical profile units": "molecule cm-3"
+      },
+      {
+        "name": "O3",
+        "type": "base",
+        "cross section": "O3",
+        "vertical profile": "O3",
+        "vertical profile units": "molecule cm-3"
+      }
+    ]
+  },
+  "photolysis": {
+    "reactions": [
+      {
+        "name": "jO3_O1D",
+        "__reaction": "O3 + hv -> O2 + O(1D)",
+        "cross section": {
+          "netcdf files": [
+            { "file path": "data/cross_sections/O3_1.nc" },
+            { "file path": "data/cross_sections/O3_2.nc" },
+            { "file path": "data/cross_sections/O3_3.nc" },
+            { "file path": "data/cross_sections/O3_4.nc" }
+          ],
+          "type": "O3"
+        },
+        "quantum yield": {
+          "type": "O3+hv->O2+O(1D)"
+        }
+      },
+      {
+        "name": "jO3_O",
+        "__reaction": "O3 + hv -> O2 + O(3P)",
+        "cross section": {
+          "netcdf files": [
+            { "file path": "data/cross_sections/O3_1.nc" },
+            { "file path": "data/cross_sections/O3_2.nc" },
+            { "file path": "data/cross_sections/O3_3.nc" },
+            { "file path": "data/cross_sections/O3_4.nc" }
+          ],
+          "type": "O3"
+        },
+        "quantum yield": {
+          "type": "O3+hv->O2+O(3P)"
+        }
+      },
+      {
+        "name": "jNO2",
+        "__reaction": "NO2 + hv -> NO + O(3P)",
+        "cross section": {
+          "netcdf files": [
+            { "file path": "data/cross_sections/NO2_1.nc" }
+          ],
+          "type": "NO2 tint"
+        },
+        "quantum yield": {
+          "netcdf files": ["data/quantum_yields/NO2_1.nc"],
+          "type": "NO2 tint",
+          "lower extrapolation": { "type": "boundary" }
+        }
+      },
+      {
+        "name": "jH2O2",
+        "__reaction": "H2O2 + hv -> OH + OH",
+        "cross section": {
+          "netcdf files": [
+            { "file path": "data/cross_sections/H2O2_1.nc" }
+          ],
+          "type": "H2O2+hv->OH+OH"
+        },
+        "quantum yield": {
+          "type": "base",
+          "constant value": 1.0
+        }
+      },
+      {
+        "name": "jCH2O_a",
+        "__reaction": "CH2O + hv -> H + HCO (radical channel)",
+        "cross section": {
+          "netcdf files": [
+            { "file path": "data/cross_sections/CH2O_1.nc" }
+          ],
+          "type": "CH2O"
+        },
+        "quantum yield": {
+          "netcdf files": [
+            "data/quantum_yields/CH2O_1.nc"
+          ],
+          "type": "base",
+          "lower extrapolation": { "type": "boundary" }
+        }
+      },
+      {
+        "name": "jCH2O_b",
+        "__reaction": "CH2O + hv -> H2 + CO (molecular channel)",
+        "cross section": {
+          "netcdf files": [
+            { "file path": "data/cross_sections/CH2O_1.nc" }
+          ],
+          "type": "CH2O"
+        },
+        "quantum yield": {
+          "netcdf files": [
+            "data/quantum_yields/CH2O_1.nc"
+          ],
+          "type": "CH2O",
+          "lower extrapolation": { "type": "boundary" }
+        }
+      },
+      {
+        "name": "jCH3OOH",
+        "__reaction": "CH3OOH + hv -> CH3O + OH",
+        "cross section": {
+          "netcdf files": [
+            { "file path": "data/cross_sections/CH3OOH_1.nc" }
+          ],
+          "type": "base"
+        },
+        "quantum yield": {
+          "type": "base",
+          "constant value": 1.0
+        }
+      },
+      {
+        "name": "jHNO3",
+        "__reaction": "HNO3 + hv -> OH + NO2",
+        "cross section": {
+          "netcdf files": [
+            { "file path": "data/cross_sections/HNO3_JPL06.nc" }
+          ],
+          "type": "HNO3+hv->OH+NO2"
+        },
+        "quantum yield": {
+          "type": "base",
+          "constant value": 1.0
+        }
+      }
+    ]
+  }
+}

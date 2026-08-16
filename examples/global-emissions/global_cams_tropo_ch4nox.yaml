@@ -1,0 +1,763 @@
+version: "1.0.0"
+name: Global-CAMS-Tropospheric-CH4-NOx-HOx
+# Global expanded experimental chemistry paired with explicit CAMS NO and NO2
+# emissions. Non-emission chemistry is a reviewed snapshot of
+# tropo_ch4nox.yaml; only the three host-supplied emission rates are added.
+# Background tropospheric O3 photochemistry: the Ox-HOx-NOx-CO-CH4 system.
+#
+# This is the next rung above chapman_nox.yaml. It adds the OH-driven
+# core of tropospheric chemistry:
+#   * O(1D) + H2O -> 2 OH            (the primary OH source)
+#   * CO and CH4 oxidation by OH     (radical chains -> HO2 / CH3O2)
+#   * NO + HO2 / NO + CH3O2 -> NO2   (peroxy radicals make NO2 *without*
+#                                      consuming O3; NO2 photolysis then
+#                                      makes O3 -> net photochemical O3
+#                                      production above the NOx
+#                                      compensation point)
+#   * HOx and NOx reservoirs:  H2O2, CH3OOH, HNO3
+#
+# ARRHENIUS rate form (MICM v1), identical to chapman_nox.yaml:
+#   k = A * (T/D)^B * exp(C/T) * (1 + E*P)
+# Rate constants are in SI (mol/m^3 basis); the JPL/IUPAC cgs value
+# (cm^3 molec^-1 s^-1, or cm^6 molec^-2 s^-1 for termolecular) is given
+# in the comment on each reaction. Conversion factors:
+#   bimolecular:   A_SI = A_cgs * 6.022e17
+#   termolecular:  A_SI = A_cgs * 3.627e35   (= (6.022e23)^2 * 1e-12)
+# Every reaction sets D=300 and E=0 unless noted (see chapman_nox.yaml's
+# header: leaving D unset silently breaks (T/D)^B).
+# The pressure-dependent OH + NO2 association uses MICM's native TROE rate.
+# Its SI coefficients are the JPL low- and high-pressure limits converted from
+# molecule/cm3 to mol/m3. MICM supplies the cell-local air molar density.
+#
+# Photolysis: PHOTOLYSIS reaction `name:` fields are the canonical
+# CheMPAS-A j-names. On the MPAS mesh they are supplied by mpas_tuvx.F
+# (pair this mechanism with a tuvx_*.json configuration).
+#
+# CO2 (terminal product of CO and CH4 oxidation) is chemically inert and
+# is NOT tracked, following standard reduced-mechanism practice; the
+# carbon simply leaves the active pool. H2O is carried as a regular
+# species so O(1D)+H2O works; in the box it is prescribed and its
+# chemical drift is negligible. ON THE MESH, MICM's H2O must be bound to
+# the MPAS water-vapor field (qv) rather than injected as a fresh
+# advected qH2O tracer. CheMPAS-A performs that host binding.
+#
+# KNOWN REDUCED-MECHANISM SIMPLIFICATIONS (verified minor for a daytime
+# background box at NOx ~ 1 ppb; revisit for low-NOx or mesh runs):
+#   1. HO2 + HO2 -> H2O2 + O2 uses only the bimolecular term. JPL's
+#      water-vapor / pressure enhancement (1 + 1.4e-21 [H2O] exp(2200/T))
+#      is ~1.4-1.8x at 282 K / 900 hPa / RH~50%, so H2O2 PRODUCTION here is
+#      underestimated by ~1.5x. H2O2 is largely a terminal reservoir, so the
+#      O3/OH feedback is second order. Cannot be captured by a single
+#      ARRHENIUS (1+E*P) term; encode explicitly once H2O is a live state
+#      variable, or accept the ~1.5x low H2O2.
+#   2. CH3O2 + CH3O2 self-reaction is omitted. At NOx ~ 1 ppb the CH3O2+NO
+#      channel overwhelmingly dominates CH3O2 loss (self-reaction ~0.1% of the
+#      budget), but the self-reaction grows to ~6-10% of CH3O2 loss in remote
+#      low-NOx air (NO ~ 5-20 ppt), so it is a real (small) gap at that end.
+#      If added, use the BRANCHED lump (overall JPL k = 9.5e-14 exp(390/T),
+#      A_SI = 5.72e4, B=0, C=390, D=300, E=0):
+#         2 CH3O2 -> 1.37 CH2O + 0.74 HO2 + O2
+#      reflecting the ~0.37 radical channel (-> 2 CH3O+O2 -> 2 CH2O+2 HO2) and
+#      the ~0.63 molecular channel (-> CH2O + CH3OH + O2, CH3OH untracked so its
+#      carbon is lumped into CH2O). Do NOT use "2 CH2O + 2 HO2" -- that assumes a
+#      100% radical channel and over-produces HOx.
+#   3. HO2NO2 (pernitric acid) formation/decomposition is omitted. At this warm
+#      box's T/P its thermal-decomposition lifetime is only ~20 s, so it is a
+#      fast-cycling, low-abundance buffer with no net HOx/NOx effect over a
+#      daytime run -- safely omittable here. It becomes a significant reservoir
+#      only in the cold UT/LS; adding it there needs a new HO2NO2 species plus a
+#      TROE formation, a strongly T-dependent decomposition, OH+HO2NO2, and
+#      jHO2NO2.
+
+species:
+  - name: M
+    is third body: true
+    __description: Third-body molecule (total air number density).
+  - name: O2
+    __molar mass: 0.032
+    __long name: molecular_oxygen
+    __do advect: true
+    __initial concentration: 0.0
+    __absolute tolerance: 1e-3
+  - name: H2O
+    # Prescribed background water vapor (box). On the MPAS mesh, bind to
+    # qv -- do NOT create a redundant advected qH2O tracer.
+    __molar mass: 0.018
+    __long name: water_vapor
+    __do advect: false
+    __initial concentration: 0.0
+    __absolute tolerance: 1e-4
+  - name: O
+    __molar mass: 0.016
+    __long name: atomic_oxygen_3P
+    __do advect: true
+    __initial concentration: 0.0
+    __absolute tolerance: 1e-14
+  - name: O1D
+    __molar mass: 0.016
+    __long name: atomic_oxygen_1D
+    __do advect: true
+    __initial concentration: 0.0
+    __absolute tolerance: 1e-16
+  - name: O3
+    __molar mass: 0.048
+    __long name: ozone
+    __atoms: 3
+    __do advect: true
+    __initial concentration: 0.0
+    __absolute tolerance: 1e-10
+  - name: OH
+    __molar mass: 0.017
+    __long name: hydroxyl_radical
+    __do advect: true
+    __initial concentration: 0.0
+    __absolute tolerance: 1e-15
+  - name: HO2
+    __molar mass: 0.033
+    __long name: hydroperoxyl_radical
+    __do advect: true
+    __initial concentration: 0.0
+    # Daytime HO2 peak ~7e8 molec/cm^3 ~ 1.2e-12 mol/m^3; 1e-14 keeps the
+    # absolute tolerance below ~1% of the peak so the radical is resolved.
+    __absolute tolerance: 1e-14
+  - name: H2O2
+    __molar mass: 0.034
+    __long name: hydrogen_peroxide
+    __do advect: true
+    __initial concentration: 0.0
+    __absolute tolerance: 1e-12
+  - name: "NO"
+    __molar mass: 0.030
+    __long name: nitric_oxide
+    __do advect: true
+    __initial concentration: 0.0
+    # Global strict-reference calibration resolves the fast NO/NO2 partition
+    # with margin below the 1e-14 kg kg-1 spatial comparison bound.
+    __absolute tolerance: 1e-15
+  - name: NO2
+    __molar mass: 0.046
+    __long name: nitrogen_dioxide
+    __do advect: true
+    __initial concentration: 0.0
+    __absolute tolerance: 1e-15
+  - name: HNO3
+    __molar mass: 0.063
+    __long name: nitric_acid
+    __do advect: true
+    __initial concentration: 0.0
+    __absolute tolerance: 1e-12
+  - name: CO
+    __molar mass: 0.028
+    __long name: carbon_monoxide
+    __do advect: true
+    __initial concentration: 0.0
+    __absolute tolerance: 1e-10
+  - name: CH4
+    __molar mass: 0.016
+    __long name: methane
+    __do advect: true
+    __initial concentration: 0.0
+    __absolute tolerance: 1e-10
+  - name: CH3O2
+    __molar mass: 0.047
+    __long name: methylperoxy_radical
+    __do advect: true
+    __initial concentration: 0.0
+    # Peak CH3O2 ~ a few e8 molec/cm^3 ~ 1e-12 mol/m^3; 1e-14 (vs 1e-13)
+    # resolves the peroxy radical to ~1% rather than ~10%.
+    __absolute tolerance: 1e-14
+  - name: CH3OOH
+    __molar mass: 0.048
+    __long name: methyl_hydroperoxide
+    __do advect: true
+    __initial concentration: 0.0
+    __absolute tolerance: 1e-13
+  - name: CH2O
+    __molar mass: 0.030
+    __long name: formaldehyde
+    __do advect: true
+    __initial concentration: 0.0
+    __absolute tolerance: 1e-12
+
+phases:
+  - name: gas
+    species:
+      - M
+      - O2
+      - H2O
+      - O
+      - O1D
+      - O3
+      - OH
+      - HO2
+      - H2O2
+      - "NO"
+      - NO2
+      - HNO3
+      - CO
+      - CH4
+      - CH3O2
+      - CH3OOH
+      - CH2O
+
+reactions:
+  # ============================================================
+  # Photolysis (j-values from vTS1 in the box; mpas_tuvx.F on mesh)
+  # ============================================================
+
+  - type: PHOTOLYSIS
+    # O3 + hv -> O(1D) + O2
+    gas phase: gas
+    reactants:
+      - species name: O3
+        coefficient: 1
+    products:
+      - species name: O1D
+        coefficient: 1
+      - species name: O2
+        coefficient: 1
+    name: jO3_O1D
+
+  - type: PHOTOLYSIS
+    # O3 + hv -> O(3P) + O2
+    gas phase: gas
+    reactants:
+      - species name: O3
+        coefficient: 1
+    products:
+      - species name: O
+        coefficient: 1
+      - species name: O2
+        coefficient: 1
+    name: jO3_O
+
+  - type: PHOTOLYSIS
+    # NO2 + hv -> NO + O(3P)
+    gas phase: gas
+    reactants:
+      - species name: NO2
+        coefficient: 1
+    products:
+      - species name: "NO"
+        coefficient: 1
+      - species name: O
+        coefficient: 1
+    name: jNO2
+
+  - type: PHOTOLYSIS
+    # H2O2 + hv -> 2 OH
+    gas phase: gas
+    reactants:
+      - species name: H2O2
+        coefficient: 1
+    products:
+      - species name: OH
+        coefficient: 2
+    name: jH2O2
+
+  - type: PHOTOLYSIS
+    # CH2O + hv -> H + HCO  (radical channel); +2 O2 -> 2 HO2 + CO
+    gas phase: gas
+    reactants:
+      - species name: CH2O
+        coefficient: 1
+    products:
+      - species name: HO2
+        coefficient: 2
+      - species name: CO
+        coefficient: 1
+    name: jCH2O_a
+
+  - type: PHOTOLYSIS
+    # CH2O + hv -> H2 + CO  (molecular channel); H2 untracked
+    gas phase: gas
+    reactants:
+      - species name: CH2O
+        coefficient: 1
+    products:
+      - species name: CO
+        coefficient: 1
+    name: jCH2O_b
+
+  - type: PHOTOLYSIS
+    # CH3OOH + hv -> CH3O + OH; CH3O + O2 -> CH2O + HO2
+    gas phase: gas
+    reactants:
+      - species name: CH3OOH
+        coefficient: 1
+    products:
+      - species name: CH2O
+        coefficient: 1
+      - species name: HO2
+        coefficient: 1
+      - species name: OH
+        coefficient: 1
+    name: jCH3OOH
+
+  - type: PHOTOLYSIS
+    # HNO3 + hv -> OH + NO2
+    gas phase: gas
+    reactants:
+      - species name: HNO3
+        coefficient: 1
+    products:
+      - species name: OH
+        coefficient: 1
+      - species name: NO2
+        coefficient: 1
+    name: jHNO3
+
+  # ============================================================
+  # Odd-oxygen (Ox)
+  # ============================================================
+
+  - type: ARRHENIUS
+    # O + O2 + M -> O3 + M    (JPL: k0 = 6.0e-34 (T/300)^-2.4; termolecular)
+    gas phase: gas
+    reactants:
+      - species name: O
+        coefficient: 1
+      - species name: O2
+        coefficient: 1
+      - species name: M
+        coefficient: 1
+    products:
+      - species name: O3
+        coefficient: 1
+      - species name: M
+        coefficient: 1
+    A: 217.59707599952029
+    B: -2.4
+    C: 0
+    D: 300
+    E: 0
+    name: R_O_O2_M
+
+  - type: ARRHENIUS
+    # O1D + M -> O + M    (lumped O1D+N2/O2 quenching, ~2.4e-11 cm3)
+    gas phase: gas
+    reactants:
+      - species name: O1D
+        coefficient: 1
+      - species name: M
+        coefficient: 1
+    products:
+      - species name: O
+        coefficient: 1
+      - species name: M
+        coefficient: 1
+    A: 14223365.93
+    B: 0
+    C: 90.0
+    D: 300
+    E: 0
+    name: R_O1D_M
+
+  - type: ARRHENIUS
+    # O1D + H2O -> 2 OH    (JPL: k = 1.63e-10 exp(60/T))  *** primary OH source
+    gas phase: gas
+    reactants:
+      - species name: O1D
+        coefficient: 1
+      - species name: H2O
+        coefficient: 1
+    products:
+      - species name: OH
+        coefficient: 2
+    A: 9.8159e7
+    B: 0
+    C: 60.0
+    D: 300
+    E: 0
+    name: R_O1D_H2O
+
+  - type: ARRHENIUS
+    # O + O3 -> 2 O2    (JPL: k = 8.0e-12 exp(-2060/T))
+    gas phase: gas
+    reactants:
+      - species name: O
+        coefficient: 1
+      - species name: O3
+        coefficient: 1
+    products:
+      - species name: O2
+        coefficient: 2
+    A: 4817712.608
+    B: 0
+    C: -2060.0
+    D: 300
+    E: 0
+    name: R_O_O3
+
+  # ============================================================
+  # NOx - Ox coupling
+  # ============================================================
+
+  - type: ARRHENIUS
+    # NO + O3 -> NO2 + O2    (JPL: k = 3.0e-12 exp(-1500/T))
+    gas phase: gas
+    reactants:
+      - species name: "NO"
+        coefficient: 1
+      - species name: O3
+        coefficient: 1
+    products:
+      - species name: NO2
+        coefficient: 1
+      - species name: O2
+        coefficient: 1
+    A: 1.8066e6
+    B: 0
+    C: -1500.0
+    D: 300
+    E: 0
+    name: R_NO_O3
+
+  - type: ARRHENIUS
+    # NO2 + O -> NO + O2    (JPL: k = 5.1e-12 exp(210/T))
+    gas phase: gas
+    reactants:
+      - species name: NO2
+        coefficient: 1
+      - species name: O
+        coefficient: 1
+    products:
+      - species name: "NO"
+        coefficient: 1
+      - species name: O2
+        coefficient: 1
+    A: 3.07e6
+    B: 0
+    C: 210.0
+    D: 300
+    E: 0
+    name: R_NO2_O
+
+  - type: ARRHENIUS
+    # NO + HO2 -> NO2 + OH    (JPL: k = 3.3e-12 exp(270/T))  *** O3-production engine
+    gas phase: gas
+    reactants:
+      - species name: "NO"
+        coefficient: 1
+      - species name: HO2
+        coefficient: 1
+    products:
+      - species name: NO2
+        coefficient: 1
+      - species name: OH
+        coefficient: 1
+    A: 1.9873e6
+    B: 0
+    C: 270.0
+    D: 300
+    E: 0
+    name: R_NO_HO2
+
+  # ============================================================
+  # HOx
+  # ============================================================
+
+  - type: ARRHENIUS
+    # OH + O3 -> HO2 + O2    (JPL: k = 1.7e-12 exp(-940/T))
+    gas phase: gas
+    reactants:
+      - species name: OH
+        coefficient: 1
+      - species name: O3
+        coefficient: 1
+    products:
+      - species name: HO2
+        coefficient: 1
+      - species name: O2
+        coefficient: 1
+    A: 1.0237e6
+    B: 0
+    C: -940.0
+    D: 300
+    E: 0
+    name: R_OH_O3
+
+  - type: ARRHENIUS
+    # HO2 + O3 -> OH + 2 O2    (JPL: k = 1.0e-14 exp(-490/T))
+    gas phase: gas
+    reactants:
+      - species name: HO2
+        coefficient: 1
+      - species name: O3
+        coefficient: 1
+    products:
+      - species name: OH
+        coefficient: 1
+      - species name: O2
+        coefficient: 2
+    A: 6.022e3
+    B: 0
+    C: -490.0
+    D: 300
+    E: 0
+    name: R_HO2_O3
+
+  - type: ARRHENIUS
+    # OH + HO2 -> H2O + O2    (JPL: k = 4.8e-11 exp(250/T))  radical sink
+    gas phase: gas
+    reactants:
+      - species name: OH
+        coefficient: 1
+      - species name: HO2
+        coefficient: 1
+    products:
+      - species name: H2O
+        coefficient: 1
+      - species name: O2
+        coefficient: 1
+    A: 2.8906e7
+    B: 0
+    C: 250.0
+    D: 300
+    E: 0
+    name: R_OH_HO2
+
+  - type: ARRHENIUS
+    # HO2 + HO2 -> H2O2 + O2    (JPL bimolecular term: k = 3.0e-13 exp(460/T);
+    # the pressure/water-vapor enhancement (~1.5x here) is omitted -- see the
+    # "KNOWN REDUCED-MECHANISM SIMPLIFICATIONS" note in the header)
+    gas phase: gas
+    reactants:
+      - species name: HO2
+        coefficient: 2
+    products:
+      - species name: H2O2
+        coefficient: 1
+      - species name: O2
+        coefficient: 1
+    A: 1.8066e5
+    B: 0
+    C: 460.0
+    D: 300
+    E: 0
+    name: R_HO2_HO2
+
+  - type: ARRHENIUS
+    # OH + H2O2 -> HO2 + H2O    (JPL: k = 1.8e-12)
+    gas phase: gas
+    reactants:
+      - species name: OH
+        coefficient: 1
+      - species name: H2O2
+        coefficient: 1
+    products:
+      - species name: HO2
+        coefficient: 1
+      - species name: H2O
+        coefficient: 1
+    A: 1.084e6
+    B: 0
+    C: 0
+    D: 300
+    E: 0
+    name: R_OH_H2O2
+
+  # ============================================================
+  # CO oxidation
+  # ============================================================
+
+  - type: ARRHENIUS
+    # OH + CO -> HO2 (+ CO2, untracked)
+    # JPL: k = 1.5e-13 (1 + 0.6 P/P0); encoded via the (1+E*P) term with
+    # E = 0.6/101325 Pa^-1 = 5.92e-6 Pa^-1, A = 1.5e-13 cm3 -> SI.
+    gas phase: gas
+    reactants:
+      - species name: OH
+        coefficient: 1
+      - species name: CO
+        coefficient: 1
+    products:
+      - species name: HO2
+        coefficient: 1
+    A: 9.033e4
+    B: 0
+    C: 0
+    D: 300
+    E: 5.92e-6
+    name: R_OH_CO
+
+  # ============================================================
+  # CH4 oxidation chain
+  # ============================================================
+
+  - type: ARRHENIUS
+    # OH + CH4 -> CH3O2 + H2O    (JPL: k = 2.45e-12 exp(-1775/T))  rate-limiting
+    gas phase: gas
+    reactants:
+      - species name: OH
+        coefficient: 1
+      - species name: CH4
+        coefficient: 1
+    products:
+      - species name: CH3O2
+        coefficient: 1
+      - species name: H2O
+        coefficient: 1
+    A: 1.4754e6
+    B: 0
+    C: -1775.0
+    D: 300
+    E: 0
+    name: R_OH_CH4
+
+  - type: ARRHENIUS
+    # CH3O2 + NO -> CH2O + HO2 + NO2    (JPL: k = 2.8e-12 exp(300/T))  *** VOC O3 production
+    gas phase: gas
+    reactants:
+      - species name: CH3O2
+        coefficient: 1
+      - species name: "NO"
+        coefficient: 1
+    products:
+      - species name: CH2O
+        coefficient: 1
+      - species name: HO2
+        coefficient: 1
+      - species name: NO2
+        coefficient: 1
+    A: 1.6862e6
+    B: 0
+    C: 300.0
+    D: 300
+    E: 0
+    name: R_CH3O2_NO
+
+  - type: ARRHENIUS
+    # CH3O2 + HO2 -> CH3OOH + O2    (JPL: k = 4.1e-13 exp(750/T))  reservoir
+    gas phase: gas
+    reactants:
+      - species name: CH3O2
+        coefficient: 1
+      - species name: HO2
+        coefficient: 1
+    products:
+      - species name: CH3OOH
+        coefficient: 1
+      - species name: O2
+        coefficient: 1
+    A: 2.4690e5
+    B: 0
+    C: 750.0
+    D: 300
+    E: 0
+    name: R_CH3O2_HO2
+
+  - type: ARRHENIUS
+    # CH3OOH + OH -> CH3O2 + H2O    (0.7 branch of k = 3.8e-12 exp(200/T))
+    gas phase: gas
+    reactants:
+      - species name: CH3OOH
+        coefficient: 1
+      - species name: OH
+        coefficient: 1
+    products:
+      - species name: CH3O2
+        coefficient: 1
+      - species name: H2O
+        coefficient: 1
+    A: 1.6022e6
+    B: 0
+    C: 200.0
+    D: 300
+    E: 0
+    name: R_CH3OOH_OH_a
+
+  - type: ARRHENIUS
+    # CH3OOH + OH -> CH2O + OH + H2O    (0.3 branch of k = 3.8e-12 exp(200/T))
+    gas phase: gas
+    reactants:
+      - species name: CH3OOH
+        coefficient: 1
+      - species name: OH
+        coefficient: 1
+    products:
+      - species name: CH2O
+        coefficient: 1
+      - species name: OH
+        coefficient: 1
+      - species name: H2O
+        coefficient: 1
+    A: 6.8651e5
+    B: 0
+    C: 200.0
+    D: 300
+    E: 0
+    name: R_CH3OOH_OH_b
+
+  - type: ARRHENIUS
+    # CH2O + OH -> CO + HO2 + H2O    (JPL: k = 5.5e-12 exp(125/T))
+    gas phase: gas
+    reactants:
+      - species name: CH2O
+        coefficient: 1
+      - species name: OH
+        coefficient: 1
+    products:
+      - species name: CO
+        coefficient: 1
+      - species name: HO2
+        coefficient: 1
+      - species name: H2O
+        coefficient: 1
+    A: 3.3121e6
+    B: 0
+    C: 125.0
+    D: 300
+    E: 0
+    name: R_CH2O_OH
+
+  # ============================================================
+  # NOx sink
+  # ============================================================
+
+  - type: TROE
+    # OH + NO2 (+M) -> HNO3. JPL 06-2, Table 2-1:
+    #   k0   = 1.8e-30 (T/300)^-3 cm6 molecule-2 s-1
+    #   kinf = 2.8e-11                 cm3 molecule-1 s-1
+    # with Fc=0.6. The converted SI coefficients below match MUSICA's bundled
+    # TS1 mechanism. Pressure dependence comes from the cell-local MICM air
+    # density; no fixed-pressure approximation remains.
+    gas phase: gas
+    reactants:
+      - species name: OH
+        coefficient: 1
+      - species name: NO2
+        coefficient: 1
+    products:
+      - species name: HNO3
+        coefficient: 1
+    k0_A: 652791.2279985609
+    k0_B: -3.0
+    k0_C: 0.0
+    kinf_A: 16861994.128
+    kinf_B: 0.0
+    kinf_C: 0.0
+    Fc: 0.6
+    N: 1.0
+    name: R_OH_NO2
+
+  - type: EMISSION
+    gas phase: gas
+    name: "NO"
+    products:
+      - species name: "NO"
+        coefficient: 1
+
+  - type: EMISSION
+    gas phase: gas
+    name: NO2
+    products:
+      - species name: NO2
+        coefficient: 1
+
+  - type: EMISSION
+    gas phase: gas
+    name: CO
+    products:
+      - species name: CO
+        coefficient: 1

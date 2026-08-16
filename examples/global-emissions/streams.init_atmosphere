@@ -1,0 +1,30 @@
+<streams>
+
+<immutable_stream name="input"
+                  type="input"
+                  io_type="netcdf"
+                  filename_template="x1.40962.static.nc"
+                  input_interval="initial_only" />
+
+<immutable_stream name="output"
+                  type="output"
+                  io_type="netcdf"
+                  filename_template="x1.40962.gfs-20240701T00Z.init.nc"
+                  packages="initial_conds"
+                  output_interval="initial_only" />
+
+<immutable_stream name="surface"
+                  type="output"
+                  filename_template="surface-not-generated.nc"
+                  filename_interval="none"
+                  packages="sfc_update"
+                  output_interval="none" />
+
+<immutable_stream name="lbc"
+                  type="output"
+                  filename_template="lbc-not-generated.nc"
+                  filename_interval="output_interval"
+                  packages="lbcs"
+                  output_interval="none" />
+
+</streams>

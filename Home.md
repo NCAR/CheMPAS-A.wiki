@@ -1,1 +1,48 @@
-Welcome to the MPAS-Model-ACOM-dev wiki!
+# CheMPAS-A
+
+CheMPAS-A is an MPAS-Atmosphere fork with online, mechanism-configurable
+chemistry. The atmosphere core couples MPAS transport and meteorology to
+[MUSICA](https://github.com/NCAR/MUSICA): MICM integrates gas-phase chemistry,
+TUV-x supplies photolysis rates, and MIEM applies offline emissions.
+
+This wiki documents the implementation currently present on the
+[`chempas-a` branch](https://github.com/NCAR/CheMPAS-A/tree/chempas-a). It
+also contains the namelists, streams files, chemistry configurations, data
+contracts, and manual staging instructions needed to reconstruct the example
+runs. It intentionally contains no orchestration or run automation.
+
+## Start here
+
+- [Build CheMPAS-A and its pinned MUSICA dependency](Building)
+- [Stage and launch a first run](Getting-Started)
+- [Understand the coupled features and state conventions](Features-and-Architecture)
+- [Look up chemistry namelist options](Configuration-Reference)
+- [Choose a reconstructable example](Examples)
+- [Reconstruct the global CAMS + FINN emissions experiment](Global-Chemistry-and-Emissions)
+- [Acquire and verify the input data](Data-and-Provenance)
+
+## Current feature set
+
+- MICM mechanisms select chemistry species and reactions at run time.
+- Runtime MPAS variables expose mechanism tracers, photolysis rates, converted
+  tracer output, and bounded emissions diagnostics.
+- Transport and restart files retain dry-air mass mixing ratio as the
+  authoritative chemistry state.
+- TUV-x can use MPAS columns with a static or spatially varying prescribed
+  upper atmosphere.
+- MIEM can combine exact-grid surface or layered inventories and publish total,
+  sector, category, and layer diagnostics.
+- Lightning NOx can use vertical-velocity/altitude or isotherm gating.
+- Chemistry cadence, substeps, solver tolerance, failure recovery, and a
+  duplicate reference solve are configurable.
+
+## Scope
+
+The released examples demonstrate coupling, transport, photolysis, emissions,
+restart behavior, and source bookkeeping. The reduced mechanisms and idealized
+initial chemistry fields are not a production atmospheric-composition setup,
+an operational air-quality forecast, or a chemically assimilated analysis.
+
+CheMPAS-A retains the rest of the MPAS repository. Refer to the
+[MPAS-Atmosphere user guide](https://www2.mmm.ucar.edu/projects/mpas/site/documentation/users_guide.html)
+for standard MPAS initialization, dynamics, physics, streams, and mesh topics.

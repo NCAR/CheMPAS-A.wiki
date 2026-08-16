@@ -1,0 +1,17 @@
+scalars
+latCell
+lonCell
+areaCell
+indexToCellID
+xtime
+rho_zz
+rdzw
+pressure
+j_jO3_O1D
+j_jO3_O
+j_jNO2
+j_jH2O2
+j_jCH2O_a
+j_jCH2O_b
+j_jCH3OOH
+j_jHNO3
