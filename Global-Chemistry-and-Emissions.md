@@ -115,6 +115,71 @@ The chemistry initial state contains `qO2`, `qO`, `qO1D`, `qO3`,
 `qCH4`, `qCH3O2`, `qCH3OOH`, and `qCH2O`. Water vapor remains the
 host `qv` field, and `M` remains a host-computed third body.
 
+## Relationship to Super-Fast Chemistry
+
+The expanded CheMPAS-A mechanism is a bespoke reduced mechanism, not an
+implementation of Super-Fast. It shares the compact background
+CH4-CO-HOx-NOx-O3 oxidation core described by
+[Brown-Steiner et al. (2018)](https://doi.org/10.5194/gmd-11-4155-2018),
+but makes different choices about odd oxygen, precursor chemistry, and
+reservoir removal. The reaction counts below exclude CheMPAS-A's three
+host-supplied emission-rate processes.
+
+| Feature | CheMPAS-A Expanded Mechanism | Super-Fast |
+|---|---|---|
+| Size | 17 declared species, including third-body `M` and host-bound H2O; 15 transported tracers | 15 chemical tracers |
+| Reactions | 8 photolysis and 20 gas-phase reactions | 6 photolysis and 24 gas-phase reactions |
+| Methane state | Transported and chemically consumed; this example has no CH4 emission entry point | Fixed in the 15-tracer CESM configuration evaluated by Brown-Steiner et al. |
+| Odd oxygen | Explicit O(3P), O(1D), O3 formation, quenching, and loss | O and O(1D) intermediates are collapsed into final products |
+| Carbon precursors | CH4-CO chemistry only | CH4-CO chemistry plus one highly parameterized isoprene tracer |
+| Sulfur | Not represented | DMS, SO2, and sulfate chemistry |
+| Nitrogen reservoir | Gas-phase OH + NO2 forms HNO3; HNO3 photolyzes | Gas-phase HNO3 formation plus a heterogeneous NO2 conversion |
+| Source interface | MICM emission rates for NO, NO2, and CO supplied by MIEM | CAM external forcing for NO, NO2, CO, SO2, and sulfate |
+| Deposition | Not included in this example | The evaluated CESM simulations applied ozone dry deposition separately from the mechanism |
+
+The two mechanisms share fifteen gas-phase reaction pathways, including
+the CH4 -> CH3O2 -> CH2O -> CO chain and the central O3, HOx, and NOx cycles.
+CheMPAS-A adds five explicit odd-oxygen reactions: O + O2 + M, O(1D)
+quenching, O(1D) + H2O, O + O3, and NO2 + O. Super-Fast instead spends its
+additional chemical scope on the CH3O2 self-reaction, heterogeneous NO2
+conversion, sulfur chemistry, and two isoprene oxidation pathways. Some
+Super-Fast pathways are implemented as multiple solver reactions, so literal
+input-file line counts differ from the published conceptual count. CheMPAS-A
+also separates O3 photolysis into O(1D) and O(3P) channels and adds HNO3
+photolysis.
+
+The shared rates are generally identical or close, but the mechanisms are not
+rate-for-rate copies. In particular:
+
+- CheMPAS-A keeps only the bimolecular part of HO2 + HO2 and omits its
+  pressure- and water-vapor-dependent enhancement. This tends to reduce H2O2
+  production in moist lower-tropospheric air.
+- CheMPAS-A omits CH3O2 + CH3O2. The omission is small for NOx mixing ratios
+  near 1 ppbv, but becomes more important in remote low-NOx air.
+- The HO2 + NO coefficients differ slightly, and CheMPAS-A uses a simpler
+  pressure correction for OH + CO than the two-channel Super-Fast expression.
+- Both retain the pressure-dependent OH + NO2 + M -> HNO3 association, while
+  CheMPAS-A additionally permits HNO3 photolytic recycling.
+
+These choices give CheMPAS-A more explicit photolysis and odd-oxygen
+diagnostics, but a narrower environmental scope. It does not represent
+biogenic VOC chemistry, sulfur aerosol, PAN, nighttime NO3/N2O5 chemistry,
+halogens, or a complete stratospheric mechanism. With no deposition in this
+example, total reactive nitrogen is conserved apart from applied sources, so
+reactive nitrogen remains within NO, NO2, and HNO3. In contrast, Super-Fast's
+parameterized H2O + NO2 reaction returns only 0.5 HNO3 to the tracked
+mechanism; its other nitrogen-containing product is not represented.
+
+The multi-decadal CESM evaluation reported by Brown-Steiner et al. applies to
+Super-Fast itself and cannot be treated as validation of this CheMPAS-A
+mechanism. It is an appropriate citation for the compact methane-oxidation
+precedent; the exact CheMPAS-A formulation is defined by the
+[published mechanism](https://raw.githubusercontent.com/wiki/NCAR/CheMPAS-A/examples/global-emissions/global_cams_tropo_ch4nox.yaml).
+The exact evaluated input is available in the
+[Brown-Steiner et al. data archive](https://dspace.mit.edu/server/api/core/bitstreams/8221e661-a915-4085-bcd3-1e54bd9012a8/content),
+and the complete reaction comparison is in the
+[Brown-Steiner et al. supplement](https://doi.org/10.5194/gmd-11-4155-2018-supplement).
+
 ## Acceptance checks
 
 Before comparing members:
