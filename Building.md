@@ -1,112 +1,370 @@
 # Building
 
-The tested Ubuntu path uses GNU compilers. The source also defines an `llvm`
-target, but macOS validation is deferred.
+CheMPAS-A has build procedures for Ubuntu, macOS with LLVM flang, and Derecho.
+All three use the top-level MPAS Makefile and the same revision-pinned MUSICA
+dependency closure.
 
-## Dependencies
+| Environment | Make target | Compiler family |
+|---|---|---|
+| Ubuntu 24.04 | `gfortran` | GCC/gfortran with Open MPI |
+| macOS | `llvm` | Apple clang/clang++ and Homebrew LLVM flang |
+| Derecho CPU | `cray` | Cray `cc`, `CC`, and `ftn` wrappers |
 
-CheMPAS-A needs the standard MPAS libraries:
+Do not reuse `.mod` or object files across compiler families. Build PIO,
+MUSICA-Fortran, NetCDF-Fortran, and CheMPAS-A with one compatible toolchain,
+and use separate installation prefixes for Ubuntu, macOS, and Derecho.
 
-- a consistent C, C++, and Fortran compiler family;
-- MPI wrappers using that compiler family;
-- NetCDF-C and NetCDF-Fortran;
-- PNetCDF and PIO; and
-- `pkg-config`.
+## Required MUSICA source closure
 
-The validated Ubuntu build used GNU Fortran 15.2.0, Open MPI 5.0.10, and
-NetCDF-C 4.10.1. Other compatible versions may work.
+The CheMPAS-A Makefile rejects a same-version package built from the wrong
+source revisions or without MIEM. The required closure is:
 
-The chemistry build additionally requires:
-
-| Component | Required value |
+| Component | Required revision |
 |---|---|
-| MUSICA-Fortran version | `0.16.5` |
-| MUSICA source revision | `1403e3d22717bc87f3bf9d0aa591caf039c92bbc` |
-| MIEM source revision | `9fdf14a189262eecb677862d877ab72b06c95e21` |
-| MUSICA MIEM option | `ON` |
-| MUSICA TUV-x option | `ON` |
+| MUSICA-Fortran | `1403e3d22717bc87f3bf9d0aa591caf039c92bbc` (`0.16.5`) |
+| MICM | `bb57684a2047f0e58f30b199366294af879e8597` |
+| MIEM | `9fdf14a189262eecb677862d877ab72b06c95e21` |
+| MechanismConfiguration | `82c159ae6d74934318ffd6c405a45c2159065b12` |
+| TUV-x | `bbf7dd9a144fa0f0294b3779f3f993818638e20c` |
 
-The CheMPAS-A Makefile rejects a mismatched MUSICA package.
-
-## Build the pinned MUSICA package
-
-Use the same compiler ABI and NetCDF installation that MPAS will use:
+Obtain the source once in each platform workspace:
 
 ```bash
-git clone https://github.com/NCAR/MUSICA.git
-git -C MUSICA checkout 1403e3d22717bc87f3bf9d0aa591caf039c92bbc
+export MUSICA_REV=1403e3d22717bc87f3bf9d0aa591caf039c92bbc
 
-export CC=gcc
-export CXX=g++
-export FC=gfortran
-export MUSICA_PREFIX=/path/to/musica-install
-
-cmake -S MUSICA -B MUSICA/build-chempas \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_INSTALL_PREFIX="$MUSICA_PREFIX" \
-  -DMUSICA_BUILD_FORTRAN_INTERFACE=ON \
-  -DMUSICA_ENABLE_MIEM=ON \
-  -DMUSICA_ENABLE_TESTS=ON
-cmake --build MUSICA/build-chempas -j8
-ctest --test-dir MUSICA/build-chempas --output-on-failure
-cmake --install MUSICA/build-chempas
+git clone --branch feature/miem-scalability-fortran --single-branch \
+  https://github.com/NCAR/MUSICA.git MUSICA-CheMPAS-A
+git -C MUSICA-CheMPAS-A checkout --detach "$MUSICA_REV"
+test "$(git -C MUSICA-CheMPAS-A rev-parse HEAD)" = "$MUSICA_REV"
 ```
 
-MICM and TUV-x are enabled by default at this revision. The TUV-x runtime data
-remain in `MUSICA/configs/tuvx/data`.
+The platform sections below build static MUSICA libraries with the Fortran
+interface, MICM, MIEM, and TUV-x enabled and CARMA, MIAM, and `fmt` disabled.
+`FETCHCONTENT_TRY_FIND_PACKAGE_MODE=NEVER` prevents a same-named system package
+from replacing a pinned component.
 
-Confirm the installed metadata:
+## Ubuntu 24.04 with GCC and Open MPI
+
+The qualified MVP environment used GNU Fortran 15.2.0, Open MPI 5.0.10,
+NetCDF-C 4.10.1, NetCDF-Fortran 4.6.3, PnetCDF 1.14.1, and PIO 2.6.9.
+Create one conda environment for the compiler, MPI wrappers, and I/O stack:
+
+```bash
+conda create -n chempas-a -c conda-forge \
+  gcc=15.2 gxx=15.2 gfortran=15.2 openmpi=5.0.10 \
+  libnetcdf=4.10.1 netcdf-fortran=4.6.3 libpnetcdf=1.14.1 \
+  cmake pkg-config make git
+conda activate chempas-a
+
+export CHEMPAS_DEPS="$HOME/software/chempas-a/ubuntu-gnu"
+export NETCDF="$CONDA_PREFIX"
+export NETCDFF="$CONDA_PREFIX"
+export PNETCDF="$CONDA_PREFIX"
+export PIO="$CHEMPAS_DEPS/pio-2.6.9"
+export MUSICA_PREFIX="$CHEMPAS_DEPS/musica-$MUSICA_REV"
+export CHEMPAS_MAKE_TARGET=gfortran
+```
+
+Build PIO with the same MPI wrappers:
+
+```bash
+git clone --depth 1 --branch pio2_6_9 \
+  https://github.com/NCAR/ParallelIO.git ParallelIO-2.6.9
+cmake -S ParallelIO-2.6.9 -B ParallelIO-2.6.9/build-chempas \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX="$PIO" \
+  -DCMAKE_C_COMPILER=mpicc \
+  -DCMAKE_Fortran_COMPILER=mpifort \
+  -DPIO_ENABLE_TIMING=OFF \
+  -DPIO_ENABLE_TESTS=OFF
+cmake --build ParallelIO-2.6.9/build-chempas --parallel 8
+cmake --install ParallelIO-2.6.9/build-chempas
+```
+
+Build MUSICA:
+
+```bash
+cmake -S MUSICA-CheMPAS-A -B MUSICA-CheMPAS-A/build-ubuntu \
+  -DFETCHCONTENT_TRY_FIND_PACKAGE_MODE=NEVER \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX="$MUSICA_PREFIX" \
+  -DCMAKE_C_COMPILER=mpicc \
+  -DCMAKE_CXX_COMPILER=mpicxx \
+  -DCMAKE_Fortran_COMPILER=mpifort \
+  -DBUILD_SHARED_LIBS=OFF \
+  -DBUILD_TESTING=OFF \
+  -DMUSICA_BUILD_FORTRAN_INTERFACE=ON \
+  -DMUSICA_ENABLE_MPI=ON \
+  -DMUSICA_ENABLE_MICM=ON \
+  -DMUSICA_ENABLE_MIEM=ON \
+  -DMUSICA_ENABLE_TUVX=ON \
+  -DMUSICA_ENABLE_CARMA=OFF \
+  -DMUSICA_ENABLE_MIAM=OFF \
+  -DMUSICA_USE_FMT=OFF
+cmake --build MUSICA-CheMPAS-A/build-ubuntu --parallel 8
+cmake --install MUSICA-CheMPAS-A/build-ubuntu
+```
+
+## macOS with LLVM flang
+
+Install the C/C++ compilers, flang, Open MPI, NetCDF-C, and build tools:
+
+```bash
+brew install llvm flang open-mpi netcdf cmake pkg-config autoconf automake libtool
+
+export CHEMPAS_DEPS="$HOME/software/chempas-a/macos-llvm"
+export NETCDF="$(brew --prefix netcdf)"
+export NETCDFF="$CHEMPAS_DEPS/netcdf-fortran-4.6.2"
+export PNETCDF="$CHEMPAS_DEPS/pnetcdf-1.14.1"
+export PIO="$CHEMPAS_DEPS/pio-2.6.9"
+export MUSICA_PREFIX="$CHEMPAS_DEPS/musica-$MUSICA_REV"
+export CHEMPAS_MAKE_TARGET=llvm
+export OMPI_CC=clang
+export OMPI_CXX=clang++
+export OMPI_FC=flang
+```
+
+Homebrew's Open MPI and NetCDF-Fortran modules are normally produced by
+gfortran and cannot be consumed as Fortran modules by flang. Build a static
+NetCDF-Fortran 4.6.2 with flang against Homebrew NetCDF-C:
+
+```bash
+curl -L https://github.com/Unidata/netcdf-fortran/archive/refs/tags/v4.6.2.tar.gz \
+  -o netcdf-fortran-4.6.2.tar.gz
+tar -xf netcdf-fortran-4.6.2.tar.gz
+mkdir -p netcdf-fortran-build
+cd netcdf-fortran-build
+CC=clang FC=flang \
+CPPFLAGS="-I$NETCDF/include" LDFLAGS="-L$NETCDF/lib" \
+PKG_CONFIG_PATH="$NETCDF/lib/pkgconfig" \
+  ../netcdf-fortran-4.6.2/configure \
+    --prefix="$NETCDFF" --disable-shared --enable-static
+make -j8
+make install
+cd ..
+```
+
+Build PnetCDF without its gfortran-dependent Fortran interface. CheMPAS-A uses
+PnetCDF through PIO's C interface on this platform:
+
+```bash
+curl -L https://parallel-netcdf.github.io/Release/pnetcdf-1.14.1.tar.gz \
+  -o pnetcdf-1.14.1.tar.gz
+tar -xf pnetcdf-1.14.1.tar.gz
+cd pnetcdf-1.14.1
+CC=clang MPICC=mpicc ./configure --prefix="$PNETCDF" \
+  --disable-cxx --disable-fortran --disable-shared
+make -j8
+make install
+cd ..
+
+export PATH="$PNETCDF/bin:$PATH"
+export PKG_CONFIG_PATH="$NETCDFF/lib/pkgconfig:$NETCDF/lib/pkgconfig${PKG_CONFIG_PATH:+:${PKG_CONFIG_PATH}}"
+test "$(pnetcdf-config --prefix)" = "$PNETCDF"
+test "$(pkg-config --modversion netcdf-fortran)" = 4.6.2
+```
+
+Build PIO through the Open MPI wrappers selected by `OMPI_CC=clang` and
+`OMPI_FC=flang`. PIO detects LLVM flang and uses `mpif.h` instead of the
+incompatible Homebrew `mpi.mod`:
+
+```bash
+git clone --depth 1 --branch pio2_6_9 \
+  https://github.com/NCAR/ParallelIO.git ParallelIO-2.6.9
+cmake -S ParallelIO-2.6.9 -B ParallelIO-2.6.9/build-chempas-llvm \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX="$PIO" \
+  -DCMAKE_C_COMPILER=mpicc \
+  -DCMAKE_Fortran_COMPILER=mpifort \
+  -DPIO_ENABLE_TIMING=OFF \
+  -DPIO_ENABLE_TESTS=OFF
+cmake --build ParallelIO-2.6.9/build-chempas-llvm --parallel 8
+cmake --install ParallelIO-2.6.9/build-chempas-llvm
+```
+
+Put the flang-built NetCDF-Fortran metadata first and build MUSICA with direct
+compilers. MUSICA is rank-local in the macOS coupling, so its own MPI option is
+disabled; the CheMPAS-A executable remains MPI-enabled.
+
+```bash
+cmake -S MUSICA-CheMPAS-A -B MUSICA-CheMPAS-A/build-macos-llvm \
+  -DFETCHCONTENT_TRY_FIND_PACKAGE_MODE=NEVER \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX="$MUSICA_PREFIX" \
+  -DCMAKE_C_COMPILER=clang \
+  -DCMAKE_CXX_COMPILER=clang++ \
+  -DCMAKE_Fortran_COMPILER=flang \
+  -DBUILD_SHARED_LIBS=OFF \
+  -DBUILD_TESTING=OFF \
+  -DMUSICA_BUILD_FORTRAN_INTERFACE=ON \
+  -DMUSICA_ENABLE_MPI=OFF \
+  -DMUSICA_ENABLE_MICM=ON \
+  -DMUSICA_ENABLE_MIEM=ON \
+  -DMUSICA_ENABLE_TUVX=ON \
+  -DMUSICA_ENABLE_CARMA=OFF \
+  -DMUSICA_ENABLE_MIAM=OFF \
+  -DMUSICA_USE_FMT=OFF
+cmake --build MUSICA-CheMPAS-A/build-macos-llvm --parallel 8
+cmake --install MUSICA-CheMPAS-A/build-macos-llvm
+```
+
+## Derecho with the Cray programming environment
+
+Build on a compute node rather than a shared login node. Start an
+[interactive development job](https://ncar-hpc-docs.readthedocs.io/en/latest/pbs/),
+pin [`ncarenv/25.10`](https://arc.ucar.edu/articles/1006), select CCE, and load
+compiler-matched I/O libraries. Replace `YOUR_PROJECT_CODE` below:
+
+```bash
+export PROJECT_CODE=YOUR_PROJECT_CODE
+qinteractive -A "$PROJECT_CODE" -l walltime=02:00:00
+
+module --force purge
+module load ncarenv/25.10
+module reset
+module swap intel cce
+module load cmake netcdf parallel-netcdf
+module -t list
+
+command -v cc CC ftn cmake pkg-config nc-config nf-config pnetcdf-config
+
+export NETCDF="$(nc-config --prefix)"
+export NETCDFF="$(nf-config --prefix)"
+export PNETCDF="$(pnetcdf-config --prefix)"
+export CHEMPAS_DEPS="/glade/work/$USER/chempas-a/ncarenv-25.10-cce"
+export PIO="$CHEMPAS_DEPS/pio-2.6.9"
+export MUSICA_PREFIX="$CHEMPAS_DEPS/musica-$MUSICA_REV"
+export CHEMPAS_MAKE_TARGET=cray
+```
+
+Build PIO 2.6.9 with the same Cray wrappers and I/O modules:
+
+```bash
+git clone --depth 1 --branch pio2_6_9 \
+  https://github.com/NCAR/ParallelIO.git ParallelIO-2.6.9
+cmake -S ParallelIO-2.6.9 -B ParallelIO-2.6.9/build-derecho-cce \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX="$PIO" \
+  -DCMAKE_C_COMPILER=cc \
+  -DCMAKE_Fortran_COMPILER=ftn \
+  -DPIO_ENABLE_TIMING=OFF \
+  -DPIO_ENABLE_TESTS=OFF
+cmake --build ParallelIO-2.6.9/build-derecho-cce --parallel 8
+cmake --install ParallelIO-2.6.9/build-derecho-cce
+```
+
+Do not load Derecho's `musica/0.10.1` module; it is too old and lacks the
+required MIEM revision/API. Build the pinned MUSICA package with the Cray
+wrappers:
+
+```bash
+cmake -S MUSICA-CheMPAS-A -B MUSICA-CheMPAS-A/build-derecho-cce \
+  -DFETCHCONTENT_TRY_FIND_PACKAGE_MODE=NEVER \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX="$MUSICA_PREFIX" \
+  -DCMAKE_C_COMPILER=cc \
+  -DCMAKE_CXX_COMPILER=CC \
+  -DCMAKE_Fortran_COMPILER=ftn \
+  -DBUILD_SHARED_LIBS=OFF \
+  -DBUILD_TESTING=OFF \
+  -DMUSICA_BUILD_FORTRAN_INTERFACE=ON \
+  -DMUSICA_ENABLE_MPI=ON \
+  -DMUSICA_ENABLE_MICM=ON \
+  -DMUSICA_ENABLE_MIEM=ON \
+  -DMUSICA_ENABLE_TUVX=ON \
+  -DMUSICA_ENABLE_CARMA=OFF \
+  -DMUSICA_ENABLE_MIAM=OFF \
+  -DMUSICA_USE_FMT=OFF
+cmake --build MUSICA-CheMPAS-A/build-derecho-cce --parallel 8
+cmake --install MUSICA-CheMPAS-A/build-derecho-cce
+```
+
+Use the same `ncarenv`, CCE, MPI, and I/O module list in PBS run scripts. NSF
+NCAR documents the wrappers and hierarchical modules in
+[Compiling Code on Derecho](https://ncar-hpc-docs.readthedocs.io/en/latest/compute-systems/derecho/compiling-code-on-derecho/).
+
+## Verify the MUSICA installation
+
+After completing one platform section, put the private installation first in
+`PKG_CONFIG_PATH` and verify its recorded build metadata:
 
 ```bash
 export PKG_CONFIG_PATH="${MUSICA_PREFIX}/lib/pkgconfig${PKG_CONFIG_PATH:+:${PKG_CONFIG_PATH}}"
-pkg-config --modversion musica-fortran
-pkg-config --variable=source_revision musica-fortran
-pkg-config --variable=miem_revision musica-fortran
-pkg-config --variable=miem_enabled musica-fortran
-pkg-config --variable=tuvx_enabled musica-fortran
+
+test "$(pkg-config --modversion musica-fortran)" = 0.16.5
+test "$(pkg-config --variable=source_revision musica-fortran)" = "$MUSICA_REV"
+test "$(pkg-config --variable=micm_revision musica-fortran)" = \
+  bb57684a2047f0e58f30b199366294af879e8597
+test "$(pkg-config --variable=miem_revision musica-fortran)" = \
+  9fdf14a189262eecb677862d877ab72b06c95e21
+test "$(pkg-config --variable=mechanism_configuration_revision musica-fortran)" = \
+  82c159ae6d74934318ffd6c405a45c2159065b12
+test "$(pkg-config --variable=tuvx_revision musica-fortran)" = \
+  bbf7dd9a144fa0f0294b3779f3f993818638e20c
+test "$(pkg-config --variable=miem_enabled musica-fortran)" = ON
+test "$(pkg-config --variable=tuvx_enabled musica-fortran)" = ON
+pkg-config --variable=fortran_compiler_id musica-fortran
+pkg-config --variable=fortran_compiler_version musica-fortran
+pkg-config --libs musica-fortran
 ```
 
-## Build the MPAS cores
+The compiler metadata must name the active platform compiler. The reported
+library list is the complete static link closure; do not append a hard-coded
+`-lstdc++` or `-lc++`.
+
+## Build and link the CheMPAS-A cores
+
+Clone the immutable MVP tag:
 
 ```bash
-git clone --branch chempas-a https://github.com/NCAR/CheMPAS-A.git
+git clone --branch v2026.08.01-rc2 --depth 1 \
+  https://github.com/NCAR/CheMPAS-A.git
 cd CheMPAS-A
-
-export NETCDF=/path/to/netcdf
-export NETCDFF=/path/to/netcdf-fortran
-export PNETCDF=/path/to/pnetcdf
-export PIO=/path/to/pio
 ```
 
-`NETCDFF` may equal `NETCDF` when C and Fortran libraries share one
-prefix. Keep it separate when they do not.
-
-Build the initialization core first, then clean the shared framework before
-building the chemistry-enabled atmosphere core:
+Build the initialization core first. Then clean the shared framework before
+building the MUSICA-enabled atmosphere core:
 
 ```bash
+set -o pipefail
 make clean CORE=init_atmosphere
-make -j8 gfortran CORE=init_atmosphere OPENMP=false \
+make -j8 "$CHEMPAS_MAKE_TARGET" CORE=init_atmosphere OPENMP=false \
   PIO="$PIO" NETCDF="$NETCDF" NETCDFF="$NETCDFF" PNETCDF="$PNETCDF" \
-  PRECISION=double
+  PRECISION=double 2>&1 | tee build-init_atmosphere.log
 
 make clean CORE=atmosphere
-make -j8 gfortran CORE=atmosphere OPENMP=false \
+make -j8 "$CHEMPAS_MAKE_TARGET" CORE=atmosphere OPENMP=false \
   PIO="$PIO" NETCDF="$NETCDF" NETCDFF="$NETCDFF" PNETCDF="$PNETCDF" \
-  PRECISION=double MUSICA=true
+  PRECISION=double MUSICA=true 2>&1 | tee build-atmosphere.log
 ```
 
-Verify that `init_atmosphere_model`, `build_tables`, and
-`atmosphere_model` exist. A chemistry run must use the
-`MUSICA=true` atmosphere executable; an ordinary MPAS atmosphere build does
-not contain the chemistry records or coupling.
+The Makefile performs a constructor-level MICM+MIEM link probe using only the
+installed `musica-fortran.pc` flags. Confirm that probe, the final link message,
+and the executables:
 
-If shared MUSICA libraries were built, make their directory visible to the
-runtime loader. Static MUSICA builds do not need that step.
+```bash
+grep -F "Built a simple test program with MUSICA-Fortran version 0.16.5" \
+  build-atmosphere.log
+grep -F "MPAS was linked with the MUSICA-Fortran library version 0.16.5" \
+  build-atmosphere.log
+test -x init_atmosphere_model
+test -x build_tables
+test -x atmosphere_model
+```
 
-## Why the clean boundary matters
+The MUSICA libraries are static, so `ldd` and `otool -L` are not expected to
+list them. Without `MUSICA=true`, the chemistry hooks compile out and the
+chemistry namelist records are ignored.
+
+## Clean boundaries
 
 MPAS cores share generated framework objects, while their build options differ.
-A clean boundary between `init_atmosphere` and `atmosphere` prevents a
-mixed-option executable. The Makefile performs option checks, but an explicit
-clean is the reproducible path.
+Use an explicit clean between cores and before changing compiler target,
+precision, or `MUSICA` state:
+
+```bash
+make clean CORE=atmosphere
+```
+
+Never delete or copy individual `.mod` files to repair a mixed toolchain; clean
+the tree and rebuild every dependency with the selected compiler family.
