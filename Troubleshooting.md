@@ -85,3 +85,18 @@ Confirm that the executable was built with `MUSICA=true` and that
 `config_micm_file` is nonempty. An empty MIEM file disables emissions; an
 empty TUV-x file with `config_j_no2_max=0` supplies no photolysis parameters;
 and a zero lightning source disables lightning NOx.
+
+## A Docker run fails before model completion
+
+Use the complete command from [Docker](Docker), including
+`--platform linux/amd64` and `--shm-size=1g`.
+
+- A bus error or failure under `/dev/shm` usually means Docker's default
+  shared-memory allocation was used.
+- Exit status 137 indicates the Docker virtual machine may have exhausted its
+  memory. Allocate at least 8 GiB for the LNOx smoke case.
+- PMIx topology messages can occur under Docker Desktop. They are nonfatal
+  only when the model exits successfully and `log.atmosphere.0000.out` reports
+  `Critical error messages = 0`.
+- Do not reduce the runner below eight ranks; the packaged partitions and
+  qualification contract use exactly eight.

@@ -11,6 +11,10 @@ cd CheMPAS-A.wiki/examples
 The examples are declarative inputs. The pages give manual staging and launch
 steps, while the source and data remain independently obtainable.
 
+The [Docker](Docker) workflow automates bounded variants of Supercell ABBA,
+Supercell LNOx, and Global Chapman + NOx. It does not package the complete
+example collection below.
+
 | Case | What it exercises | Nominal run |
 |---|---|---|
 | [Mountain-wave ABBA](Idealized-Test-Cases#mountain-wave-and-jw-abba) | Runtime species, scalar transport, MICM reversible toy chemistry | 5 hours |

@@ -3,6 +3,7 @@
 - [Home](Home)
 - [Getting Started](Getting-Started)
 - [Building](Building)
+- [Docker](Docker)
 - [Features and Architecture](Features-and-Architecture)
 - [Configuration Reference](Configuration-Reference)
 - [Examples](Examples)

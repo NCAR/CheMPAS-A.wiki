@@ -9,11 +9,14 @@ This wiki documents the implementation currently present on the
 [`chempas-a` branch](https://github.com/NCAR/CheMPAS-A/tree/chempas-a). It
 also contains the namelists, streams files, chemistry configurations, data
 contracts, and manual staging instructions needed to reconstruct the example
-runs. It intentionally contains no orchestration or run automation.
+runs. The source branch also provides a minimal [Docker](Docker) workflow for
+three bounded demonstration cases; the wiki's `examples/` tree remains
+declarative and contains no run automation.
 
 ## Start here
 
 - [Build CheMPAS-A and its pinned MUSICA dependency](Building)
+- [Build and run the three-case Docker workflow](Docker)
 - [Stage and launch a first run](Getting-Started)
 - [Understand the coupled features and state conventions](Features-and-Architecture)
 - [Look up chemistry namelist options](Configuration-Reference)

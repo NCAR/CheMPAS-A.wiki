@@ -1,8 +1,9 @@
 # Getting Started
 
 This page describes the common manual workflow. Start with [Building](Building)
-if `atmosphere_model`, `init_atmosphere_model`, and `build_tables` are
-not available.
+if `atmosphere_model`, `init_atmosphere_model`, and `build_tables` are not
+available. To build a contained runtime and launch one of the three bounded
+demonstrations, use the separate [Docker](Docker) workflow.
 
 ## 1. Obtain the examples
 
@@ -13,7 +14,8 @@ git clone https://github.com/NCAR/CheMPAS-A.wiki.git
 ```
 
 The clone contains only documentation and declarative example inputs. The
-`examples/` tree has no executables or automation.
+`examples/` tree has no executables or automation. Docker build and run assets
+reside in the public CheMPAS-A source repository rather than the wiki clone.
 
 ## 2. Create a run directory
 

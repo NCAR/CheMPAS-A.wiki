@@ -15,6 +15,18 @@ Record these items before launching or comparing a CheMPAS-A run.
       `ON`.
 - [ ] Executable SHA-256 recorded.
 
+## Docker runs
+
+- [ ] Source commit used to build the image recorded.
+- [ ] Local image ID, `linux/amd64` platform, Docker version, and resource
+      allocation recorded.
+- [ ] The fixed eight-rank runner and at least 1 GiB of shared memory were
+      used.
+- [ ] Host data root and the active or archived case-output directory
+      recorded.
+- [ ] Container qualification is not treated as validation of an untested
+      mechanism, forcing data set, duration, or MPI decomposition.
+
 ## Configuration
 
 - [ ] Namelist, streams, output list, MICM, TUV-x, MIEM, and static-extension

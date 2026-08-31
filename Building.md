@@ -4,6 +4,11 @@ CheMPAS-A has build procedures for Ubuntu, macOS with LLVM flang, and Derecho.
 All three use the top-level MPAS Makefile and the same revision-pinned MUSICA
 dependency closure.
 
+For a contained Linux/AMD64 build that supports the three bounded
+demonstration runs, see [Docker](Docker). The native procedures below remain
+the path for development, alternate cases, data preparation, and production
+workflows.
+
 | Environment | Make target | Compiler family |
 |---|---|---|
 | Ubuntu 24.04 | `gfortran` | GCC/gfortran with Open MPI |
