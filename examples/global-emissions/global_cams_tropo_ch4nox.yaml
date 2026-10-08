@@ -1,8 +1,7 @@
 version: "1.0.0"
 name: Global-CAMS-Tropospheric-CH4-NOx-HOx
-# Global expanded experimental chemistry paired with explicit CAMS NO and NO2
-# emissions. Non-emission chemistry is a reviewed snapshot of
-# tropo_ch4nox.yaml; only the three host-supplied emission rates are added.
+# Global expanded chemistry with three host-supplied emission rates (NO, NO2,
+# and CO) added to the tropospheric chemistry below.
 # Background tropospheric O3 photochemistry: the Ox-HOx-NOx-CO-CH4 system.
 #
 # This is the next rung above chapman_nox.yaml. It adds the OH-driven
@@ -131,8 +130,7 @@ species:
     __long name: nitric_oxide
     __do advect: true
     __initial concentration: 0.0
-    # Global strict-reference calibration resolves the fast NO/NO2 partition
-    # with margin below the 1e-14 kg kg-1 spatial comparison bound.
+    # Resolves the fast NO/NO2 partition well below 1e-14 kg kg-1.
     __absolute tolerance: 1e-15
   - name: NO2
     __molar mass: 0.046

@@ -18,8 +18,11 @@ All declarative inputs are in
 
 Download the
 [JW baroclinic-wave archive](https://www2.mmm.ucar.edu/projects/mpas/test_cases/v7.0/jw_baroclinic_wave.tar.gz).
-It supplies `x1.40962.grid.nc`, `x1.40962.init.nc`, and the exact
-eight-rank partition used by this example.
+It supplies `x1.40962.grid.nc` and the exact eight-rank partition used by
+this example, but no initial state. Generate `x1.40962.init.nc` first: copy
+`namelist.init_atmosphere` and `streams.init_atmosphere` from
+`examples/idealized/jw-baroclinic-wave/` into the extracted archive and run
+`init_atmosphere_model` there with the matching partition.
 
 Create `x1.40962.chapman_nox_init.nc` as a copy of the JW initial state and
 add these `f8(Time,nCells,nVertLevels)` fields with units `kg kg-1`.
@@ -37,6 +40,15 @@ For layer-center height `z_km` and dry-air molar mass
 
 Use `z_km = 0.001 * 0.5 * (zgrid(k) + zgrid(k+1))`. Preserve every
 existing dimension, variable, attribute, value, and the mesh cell order.
+
+The release script `scripts/init_chapman_nox.py` writes these fields:
+
+```bash
+python scripts/init_chapman_nox.py -i x1.40962.init.nc \
+  -o x1.40962.chapman_nox_init.nc
+```
+
+It omits `qO1D`, which the model then creates at zero.
 
 These are deliberately idealized initial concentrations. They are useful for a
 photolysis/coupling test but are neither assimilated nor chemically spun up.

@@ -38,7 +38,10 @@ The consistency rules are strict:
 - `spatial_climatology`: top-extension flag true and a valid exact-grid
   prescribed-field package.
 
-Do not specify both static and spatial inputs.
+Do not specify both static and spatial inputs. Any mode other than `none`
+also requires `config_tuvx_config_file`, `spatial_climatology` requires a
+Gregorian calendar, and the first extension edge must match the model top
+within 0.5 m.
 
 ## MIEM rejects the calendar or time range
 
@@ -50,8 +53,9 @@ namelist start/stop interval.
 ## MIEM rejects mesh identity or geometry
 
 An inventory is not a generic lat-lon file. It must be preprocessed onto the
-exact MPAS mesh, in ascending `indexToCellID` order, with matching geometry,
-units, fingerprint algorithm, fingerprint, and field manifest. Recreate the
+exact MPAS mesh in ascending `indexToCellID` order and carry the mesh
+fingerprint attributes and a field manifest; MIEM then checks its cell IDs,
+areas, coordinates, and geometry flags against the running mesh. Recreate the
 package from the same static mesh instead of editing identity attributes.
 
 ## Chemistry stops on a block-layout error
@@ -99,4 +103,4 @@ Use the complete command from [Docker](Docker), including
   only when the model exits successfully and `log.atmosphere.0000.out` reports
   `Critical error messages = 0`.
 - Do not reduce the runner below eight ranks; the packaged partitions and
-  qualification contract use exactly eight.
+  output checks use exactly eight.

@@ -14,4 +14,5 @@
 - [Reproducibility Checklist](Reproducibility-Checklist)
 - [Troubleshooting](Troubleshooting)
 
-[Source repository](https://github.com/NCAR/CheMPAS-A)
+[Documentation](https://chempas-a.readthedocs.io/) ·
+[Source release](https://github.com/NCAR/CheMPAS-A/tree/v2026.08.01)

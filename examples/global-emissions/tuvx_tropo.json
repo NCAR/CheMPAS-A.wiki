@@ -1,9 +1,9 @@
 {
   "__description": [
     "TUV-x configuration for the tropospheric Ox-HOx-NOx-CO-CH4 mechanism",
-    "(tropo_ch4nox.yaml): eight photolysis rates jO3_O1D, jO3_O, jNO2,",
+    "(global_cams_tropo_ch4nox.yaml): eight photolysis rates jO3_O1D, jO3_O, jNO2,",
     "jH2O2, jCH2O_a, jCH2O_b, jCH3OOH, jHNO3. Reaction `name` fields match",
-    "tropo_ch4nox.yaml exactly so MICM PHOTO.<name> lookups resolve.",
+    "global_cams_tropo_ch4nox.yaml exactly so MICM PHOTO.<name> lookups resolve.",
     "Cross-section / quantum-yield types and data files copied verbatim from",
     "MUSICA's bundled TS1 config (ts1_tsmlt.json): jo3_a->jO3_O1D,",
     "jo3_b->jO3_O, jno2->jNO2, jh2o2->jH2O2, jch2o_a->jCH2O_a (H+HCO radical",

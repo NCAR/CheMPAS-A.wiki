@@ -2,8 +2,8 @@
 
 The global example is reconstructable from public provider data. The published
 [machine-readable manifest](https://raw.githubusercontent.com/wiki/NCAR/CheMPAS-A/examples/global-emissions/data-manifest.json)
-records logical paths, byte sizes, SHA-256 digests, selections, and prepared
-artifact hashes.
+records logical paths, byte sizes, SHA-256 digests, and selections for most of
+the inputs and prepared artifacts listed below.
 
 ## Raw inputs
 
@@ -33,7 +33,7 @@ declared pressure levels.
 
 ## Prepared artifacts
 
-These are the exact products used by the example:
+These are the exact products used to prepare and run the example:
 
 | Artifact | Bytes | SHA-256 |
 |---|---:|---|
@@ -42,7 +42,7 @@ These are the exact products used by the example:
 | WPS GFS intermediate | 959,387,352 | `dde20db8efa58be94f791280aa54034aec3462292ddc36fd29b9c98e8cc71505` |
 | base GFS initial state | 444,532,092 | `4178605ca4a813ceeb0ddbc5a6814c4d78ddd6c3be8ccc06a88fab58dd69728d` |
 | expanded GFS/chemistry initial state | 572,335,744 | `7ccb0670cb49374de78187761cf410690a4b8fc4d4a27533a5ba97deed907e78` |
-| accepted CAMS explicit-NOx inventory | 20,758,020 | `d213866000e8a633954d0c730ba5524f729f26a97d02cc5a13d8b405aa6c8e9c` |
+| CAMS explicit-NOx inventory (not staged by these scenarios) | 20,758,020 | `d213866000e8a633954d0c730ba5524f729f26a97d02cc5a13d8b405aa6c8e9c` |
 | harmonized CAMS NO/NO2/CO inventory | 26,686,361 | `39ab42133bdc255a74c5082e8a20dd3111ad5bde6f67d270828123712c1670bf` |
 | FINN NO/NO2/CO inventory | 5,271,798 | `dfb3eef24f5a76ec4b41a9cb1837454a52239f69d12514547992e5821364a8f1` |
 | MERRA-2 monthly prescribed O3 package | 39,423,729 | `a6ecbb5b57fc72485d76ed8cb652666f58c26535bc1f3dbf443b9bc615938301` |
@@ -199,9 +199,19 @@ The NetCDF package contract is:
 - `upper_edge_height`, layer heights/bounds, edge temperature, and edge air
   number density;
 - `O3_layer_column` in `molecule cm-2` and `O3_number_density` in
-  `molecule cm-3`; and
+  `molecule cm-3`;
 - `chempas_schema_version = chempas-prescribed-field-package-v1`, the mesh
-  algorithm/fingerprint, source hashes, and remapping provenance.
+  algorithm/fingerprint, source hashes, and remapping provenance;
+- global attributes `Conventions = CF-1.10`,
+  `missing_value_policy = fail; no fill`, and
+  `negative_value_policy = fail; no clipping`, plus non-empty
+  `source_product`, `source_version`, `horizontal_remapping`,
+  `vertical_remapping`, `reference_atmosphere_completion`, and
+  `temporal_semantics`;
+- a `Time` coordinate in `days since 2000-01-01 00:00:00` with
+  `climatology = climatology_bounds`, plus `climatology_bounds` and
+  `climatology_month` variables; and
+- `latCell` and `lonCell` in radians.
 
 Interpret the twelve 2024 means as a cyclic climatology with linear
 interpolation at Gregorian month-bound midpoints. Missing, nonfinite, or

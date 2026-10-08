@@ -26,9 +26,12 @@ host fields + unit conversion ---> TUV-x photolysis
 ```
 
 At initialization, CheMPAS-A reads the mechanism, queries MUSICA for species and
-rate ordering, injects the necessary MPAS variables, resolves host-bound
-species, and then seeds only genuinely empty chemistry tracers. Configuration
-errors fail before the prognostic chemistry state is partially changed.
+rate ordering, injects the necessary MPAS variables, and resolves host-bound
+species. It seeds the chemistry tracers from the mechanism's initial
+concentrations only when all of them are empty: if any non-host-bound tracer
+already carries values, either spatial structure or a uniform nonzero
+background, no tracer is seeded. Configuration errors fail before the
+prognostic chemistry state is partially changed.
 
 ## Runtime MPAS variables
 
@@ -56,8 +59,9 @@ Requested volume-mixing-ratio units create diagnostics only; they never replace
 the transported state. Supported output units are `fraction`, `percent`,
 `ppmv`, `ppbv`, and `pptv`.
 
-Mechanism metadata can bind species to host state. In the expanded example,
-`H2O` uses MPAS `qv` read-only and the third body `M` uses the
+`H2O` is always bound read-only to MPAS `qv`; mechanism metadata can also bind
+`O2` and `N2` to host state. In the expanded
+[global example](Global-Chemistry-and-Emissions), the third body `M` uses the
 cell-local air density, avoiding duplicate transported tracers.
 
 ## MICM and MUSICA
@@ -110,9 +114,11 @@ Integrated source mass is tracked through the conversion into tracer tendency.
 
 ## Lightning NOx
 
-The host parameterization supplies an NOx source in `ppbv s-1`. It can use:
+The host parameterization injects an NO source, in `ppbv s-1`, into `qNO`;
+it does nothing if the mechanism has no `qNO`. Both modes apply the source
+only where vertical velocity exceeds `config_lnox_w_threshold`:
 
-- altitude mode: a linear function of vertical velocity above a threshold,
+- altitude mode: a linear function of vertical velocity above the threshold,
   restricted to a height range above mean sea level; or
 - isotherm mode: a constant source between configured temperature bounds.
 
@@ -121,7 +127,8 @@ A zero source rate disables lightning NOx.
 
 ## MPI, I/O, and restart
 
-Species and parameter ordering is synchronized across ranks. MIEM and
+Every rank derives the same species and parameter ordering from the mechanism
+file. MIEM and
 prescribed fields validate exact-grid identity against the distributed mesh.
 Restart reads preserve the transported chemistry scalars, while runtime
 diagnostics are reconstructed.

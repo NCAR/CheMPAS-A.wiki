@@ -21,8 +21,10 @@ and use separate installation prefixes for Ubuntu, macOS, and Derecho.
 
 ## Required MUSICA source closure
 
-The CheMPAS-A Makefile rejects a same-version package built from the wrong
-source revisions or without MIEM. The required closure is:
+The CheMPAS-A Makefile rejects a package with the wrong MUSICA version, MUSICA
+or MIEM source revision, or without MIEM enabled. The MICM,
+MechanismConfiguration, and TUV-x revisions are checked only by the
+pkg-config metadata tests below. The required closure is:
 
 | Component | Required revision |
 |---|---|
@@ -50,7 +52,7 @@ from replacing a pinned component.
 
 ## Ubuntu 24.04 with GCC and Open MPI
 
-The qualified MVP environment used GNU Fortran 15.2.0, Open MPI 5.0.10,
+The tested MVP environment used GNU Fortran 15.2.0, Open MPI 5.0.10,
 NetCDF-C 4.10.1, NetCDF-Fortran 4.6.3, PnetCDF 1.14.1, and PIO 2.6.9.
 Create one conda environment for the compiler, MPI wrappers, and I/O stack:
 
@@ -319,10 +321,10 @@ library list is the complete static link closure; do not append a hard-coded
 
 ## Build and link the CheMPAS-A cores
 
-Clone the immutable MVP tag:
+Clone the MVP release tag:
 
 ```bash
-git clone --branch v2026.08.01-rc2 --depth 1 \
+git clone --branch v2026.08.01 --depth 1 \
   https://github.com/NCAR/CheMPAS-A.git
 cd CheMPAS-A
 ```

@@ -1,6 +1,7 @@
 # Docker
 
-The `chempas-a` branch provides a minimal Docker build and run workflow for
+The [v2026.08.01 release](https://github.com/NCAR/CheMPAS-A/tree/v2026.08.01) provides a minimal Docker build and run
+workflow for
 three bounded chemistry demonstrations:
 
 - Supercell ABBA transport and chemistry (`supercell-abba`)
@@ -10,7 +11,7 @@ three bounded chemistry demonstrations:
 The supported instructions build the image from the public source repository
 and do not assume access to a prebuilt registry image.
 
-The repository-local [Docker README](https://github.com/NCAR/CheMPAS-A/blob/chempas-a/docker/README.md)
+The repository-local [Docker README](https://github.com/NCAR/CheMPAS-A/blob/v2026.08.01/docker/README.md)
 is the command reference tied directly to the current implementation.
 
 ## Scope
@@ -29,7 +30,7 @@ script collection, CAMS/FINN preparation workflow, or production emissions
 experiment. Analyze `output.nc` on the host with separately installed tools.
 
 The runner always uses eight MPI ranks and NetCDF streams. The included
-partitions and smoke-test contract are qualified for that rank count; it is not
+partitions and smoke-test checks are tested for that rank count; it is not
 a user-selectable container option.
 
 ## Pinned chemistry stack
@@ -60,15 +61,15 @@ emulation on Apple Silicon, although the build and runs are slower than on a
 native AMD64 host.
 
 For `supercell-lnox`, allocate at least 8 GiB to the Docker Desktop virtual
-machine. The bounded qualification run used approximately 6.8 GiB at peak;
+machine. The bounded test run used approximately 6.8 GiB at peak;
 smaller limits can terminate the model with exit status 137.
 
 ## Build the image
 
-Clone the public pre-release branch and build the runtime target:
+Clone the release and build the runtime target:
 
 ```bash
-git clone --branch chempas-a --single-branch \
+git clone --branch v2026.08.01 --depth 1 \
   https://github.com/NCAR/CheMPAS-A.git
 cd CheMPAS-A
 
@@ -79,7 +80,7 @@ docker build --platform linux/amd64 \
 ```
 
 The build compiles the MPAS initialization and atmosphere cores plus the
-pinned dependency stack. Verify the installed runner contract:
+pinned dependency stack. Check the installed runner:
 
 ```bash
 docker run --rm --platform linux/amd64 chempas-a:docker --help
@@ -97,7 +98,7 @@ mkdir -p "$HOME/Data/CheMPAS"
 
 The examples below mount that directory at `/data/CheMPAS`. The runner
 downloads missing NCAR MPAS v7.0 supercell and JW baroclinic-wave test data,
-then retains the downloads for subsequent runs.
+and keeps the extracted archives for subsequent runs.
 
 ## Run the three cases
 
@@ -135,9 +136,11 @@ Do not omit `--shm-size=1g`. Docker's default 64 MiB shared-memory allocation
 is insufficient for these eight-rank Open MPI runs and can cause a bus error
 during initialization.
 
-## Bounded smoke-test durations
+## Shorter test runs
 
-Override the copied namelist duration with an environment variable:
+Without an override, each supercell case runs for 2 hours and the global case
+for 24 hours. Override the copied namelist duration with an environment
+variable:
 
 ```bash
 docker run --rm \
@@ -148,7 +151,7 @@ docker run --rm \
   chempas-a:docker supercell-abba
 ```
 
-Use `00:10:00` for each supercell smoke test and `01:00:00` for the global
+Use `00:10:00` for each supercell case and `01:00:00` for the global
 case. The global output stream is hourly, so a one-hour run is required to
 produce both initial and final records for verification.
 
@@ -156,13 +159,15 @@ Additional runner options are:
 
 | Option | Effect |
 |---|---|
-| `--setup-only` | Download and stage the case without running the atmosphere core |
+| `--setup-only` | Download, initialize, and stage the case without running the atmosphere core |
 | `--no-download` | Fail instead of downloading a missing NCAR test-case archive |
-| `--force-init` | Regenerate the case initialization file |
+| `--force-init` | Regenerate the initialization files, including the shared JW initial state used by the global case |
 
 ## Outputs and reruns
 
-The host receives one isolated directory per case:
+The host receives one run directory per case, plus shared `supercell/` and
+`jw_baroclinic_wave/` directories that hold the extracted archives and the
+generated initial states:
 
 ```text
 $HOME/Data/CheMPAS/supercell_abba/
@@ -199,22 +204,27 @@ docker compose -f docker/compose.yaml run --rm chempas supercell-abba
 
 Replace the final case name with either of the other supported cases.
 
-## Qualification snapshot
+## Tested configuration
 
-The runtime content on source commit
-`a76dd8ae2adce569c45433a53503a6f3c791f325` was qualified on Linux/AMD64
+The v2026.08.01 runtime content (commit
+`a76dd8ae2adce569c45433a53503a6f3c791f325`) was tested on Linux/AMD64
 with eight MPI ranks. Every expected value in both output records was finite
 and unmasked, and every rank-zero log reported zero critical errors.
 
-| Case | Duration | Output size | Qualification result |
+| Case | Duration | Output size | Result |
 |---|---:|---:|---|
 | Supercell ABBA | 10 min | 365.2 MB | ABBA conversion and transport evolved from the initialized state |
 | Supercell LNOx + O3 | 10 min | 392.1 MB | Coupling, TUV-x initialization, and execution passed |
 | Global Chapman + NOx | 1 hour | 317.0 MB | Species and photolysis fields developed nonzero finite ranges |
 
-The ten-minute LNOx smoke test did not trigger measurable NO or NO2
+Output sizes reflect the runner's minimal output lists; the wiki examples
+write fuller lists.
+
+The ten-minute LNOx test run did not trigger measurable NO or NO2
 production, so it verifies container plumbing and coupling rather than a
-lightning-source science signal. Use a suitably developed supercell and longer
+lightning-source science signal. The release template also starts at
+00:00 UTC, after local sunset at the fixed column, so `j_jNO2` stays near
+zero. Use a suitably developed supercell and longer
 run before interpreting LNOx production.
 
 Docker Desktop may print PMIx topology warnings while the model continues.

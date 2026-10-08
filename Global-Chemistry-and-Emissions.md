@@ -1,27 +1,28 @@
 # Global Chemistry and Emissions
 
-This example is a three-member, one-day global experiment on the x1.40962
+This example is a three-scenario, one-day global experiment on the x1.40962
 mesh. It demonstrates the expanded reduced mechanism, spatially varying
 upper-column O3, and additive anthropogenic/fire emissions.
 
 ## Experiment
 
-All members run from `2024-07-01_00:00:00` through
+All three scenarios run from `2024-07-01_00:00:00` through
 `2024-07-02_00:00:00` with a 450 s dynamics step on eight MPI ranks.
 
-| Member | Applied surface sources | MIEM configuration |
-|---|---|---|
-| A | none | disabled |
-| B | CAMS-GLOB-ANT anthropogenic NO, NO2, and CO | `global_mvp_cams.yaml` |
-| C | member B plus FINNv2.5.1 fire NO, NO2, and CO | `global_mvp_cams_finn.yaml` |
+| Scenario | Directory | Applied surface sources | MIEM configuration |
+|---|---|---|---|
+| No Surface Emissions | `no-surface-emissions/` | none | disabled |
+| Anthropogenic Emissions | `anthropogenic/` | CAMS-GLOB-ANT anthropogenic NO, NO2, and CO | `global_mvp_cams.yaml` |
+| Anthropogenic + Fire Emissions | `anthropogenic-fire/` | the Anthropogenic Emissions sources plus FINNv2.5.1 fire NO, NO2, and CO | `global_mvp_cams_finn.yaml` |
 
 The intended diagnostic differences are:
 
-- `B - A`: anthropogenic contribution;
-- `C - B`: fire contribution; and
-- `C - A`: combined applied-source contribution.
+- Anthropogenic Emissions minus No Surface Emissions: anthropogenic contribution;
+- Anthropogenic + Fire Emissions minus Anthropogenic Emissions: fire contribution; and
+- Anthropogenic + Fire Emissions minus No Surface Emissions: combined applied-source
+  contribution.
 
-CAMS agricultural waste burning (`awb`) is withheld from every member; FINN
+CAMS agricultural waste burning (`awb`) is withheld from every scenario; FINN
 alone represents open burning. FINN's provider NO and NO2 are mapped directly,
 not reconstructed from `NOXasNO`. All MVP sources use surface injection.
 
@@ -29,12 +30,12 @@ not reconstructed from `NOXasNO`. All MVP sources use surface injection.
 
 The `examples/global-emissions/` directory contains:
 
-- concrete [member A](https://raw.githubusercontent.com/wiki/NCAR/CheMPAS-A/examples/global-emissions/A/namelist.atmosphere),
-  [member B](https://raw.githubusercontent.com/wiki/NCAR/CheMPAS-A/examples/global-emissions/B/namelist.atmosphere),
-  and [member C](https://raw.githubusercontent.com/wiki/NCAR/CheMPAS-A/examples/global-emissions/C/namelist.atmosphere)
+- concrete [No Surface Emissions](https://raw.githubusercontent.com/wiki/NCAR/CheMPAS-A/examples/global-emissions/no-surface-emissions/namelist.atmosphere),
+  [Anthropogenic Emissions](https://raw.githubusercontent.com/wiki/NCAR/CheMPAS-A/examples/global-emissions/anthropogenic/namelist.atmosphere),
+  and [Anthropogenic + Fire Emissions](https://raw.githubusercontent.com/wiki/NCAR/CheMPAS-A/examples/global-emissions/anthropogenic-fire/namelist.atmosphere)
   namelists;
 - a shared [streams file](https://raw.githubusercontent.com/wiki/NCAR/CheMPAS-A/examples/global-emissions/streams.atmosphere)
-  and a member-specific output list in each member directory;
+  and a scenario-specific output list in each scenario directory;
 - the [expanded MICM mechanism](https://raw.githubusercontent.com/wiki/NCAR/CheMPAS-A/examples/global-emissions/global_cams_tropo_ch4nox.yaml);
 - the [TUV-x configuration](https://raw.githubusercontent.com/wiki/NCAR/CheMPAS-A/examples/global-emissions/tuvx_tropo.json);
 - the [CAMS-only](https://raw.githubusercontent.com/wiki/NCAR/CheMPAS-A/examples/global-emissions/global_mvp_cams.yaml)
@@ -66,14 +67,14 @@ Stage the expanded chemistry initial condition under the exact alias
 package as `prescribed-o3.nc`. Link `data/` to the TUV-x data from the
 pinned MUSICA source.
 
-Member B additionally contains:
+The Anthropogenic Emissions directory additionally contains:
 
 ```text
 global_mvp_cams.yaml
 miem_inventory.cams.nc
 ```
 
-Member C additionally contains:
+The Anthropogenic + Fire Emissions directory additionally contains:
 
 ```text
 global_mvp_cams_finn.yaml
@@ -86,20 +87,20 @@ patterns resolve in the run directory.
 
 ## Launch
 
-From each member directory:
+From each scenario directory:
 
 ```bash
 mpiexec -n 8 ./atmosphere_model
 ```
 
-Each member writes history every three hours, including both endpoints. Member
-A's output list contains the scalar state and eight photolysis diagnostics.
-Members B and C add total, sector, and category emissions diagnostics for NO,
-NO2, and CO.
+Each scenario writes history every three hours, including both endpoints. The
+No Surface Emissions output list contains the scalar state and eight photolysis
+diagnostics. The two emissions scenarios add total, sector, and category
+emissions diagnostics for NO, NO2, and CO.
 
 ## Runtime configuration
 
-All members use:
+All scenarios use:
 
 - the expanded Ox-HOx-NOx-CO-CH4 mechanism;
 - chemistry and TUV-x every model step;
@@ -180,25 +181,32 @@ The exact evaluated input is available in the
 and the complete reaction comparison is in the
 [Brown-Steiner et al. supplement](https://doi.org/10.5194/gmd-11-4155-2018-supplement).
 
-## Acceptance checks
+## Consistency checks
 
-Before comparing members:
+Before comparing scenarios:
 
-1. Confirm all three logs report the same source revision, MUSICA revision,
-   initial-condition hash, mesh fingerprint, and prescribed-O3 hash.
-2. Confirm A reports MIEM disabled, B reports only the CAMS source group, and C
-   reports CAMS plus FINN.
+1. Confirm all three logs report the same source revision (the
+   `git describe` line) and MICM version and name the same prescribed-O3
+   package. The two emissions scenarios also log the inventory mesh
+   fingerprint.
+2. Confirm No Surface Emissions reports MIEM disabled, and that the emissions
+   scenarios list the expected species and sector/category diagnostics:
+   CAMS only for Anthropogenic Emissions, CAMS plus FINN for
+   Anthropogenic + Fire Emissions.
 3. Confirm the inventory time ranges bracket the whole run.
 4. Confirm all eight photolysis diagnostics are present and finite.
 5. Confirm total emissions equal the selected sector/category sums within
    floating-point tolerance.
-6. Compare members only at identical `xtime` records and in dry-air mass
+6. Compare scenarios only at identical `xtime` records and in dry-air mass
    mixing ratio unless an explicitly requested `vmr_*` diagnostic is used.
 
 ## Scientific limitation
 
 The meteorology is date-matched GFS, but the chemistry profiles are declared
 idealized backgrounds rather than an assimilated or spun-up composition state.
+All three scenarios also run with `config_physics_suite = 'none'`: there is no
+boundary-layer mixing, convection, or cloud, so TUV-x runs clear-sky and
+surface emissions are carried upward only by resolved motion.
 This experiment demonstrates source attribution and coupled-process behavior;
 it is not a validated global composition simulation.
 

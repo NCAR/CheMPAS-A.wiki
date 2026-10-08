@@ -86,7 +86,7 @@ the conventional MPAS year-zero clock. The initial-condition `xtime`,
 - Use [mountain-wave or baroclinic-wave ABBA](Idealized-Test-Cases) to check
   runtime tracer registration and transport.
 - Use [Chapman + NOx](Chemistry-Test-Cases) to check TUV-x photolysis.
-- Use the [A/B/C global experiment](Global-Chemistry-and-Emissions) to check
+- Use the [global emissions experiment](Global-Chemistry-and-Emissions) to check
   prescribed upper O3 and one or two MIEM inventories.
 
 Before interpreting science output, complete the

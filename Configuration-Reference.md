@@ -1,8 +1,8 @@
 # Configuration Reference
 
 These options are compiled into the atmosphere core only when it is built with
-`MUSICA=true`. Defaults and meanings below come from the current
-[`Registry.xml`](https://github.com/NCAR/CheMPAS-A/blob/chempas-a/src/core_atmosphere/Registry.xml).
+`MUSICA=true`. Defaults and meanings below come from the v2026.08.01
+[`Registry.xml`](https://github.com/NCAR/CheMPAS-A/blob/v2026.08.01/src/core_atmosphere/Registry.xml).
 
 ## Chemistry
 
@@ -30,7 +30,7 @@ in `=mmr` suppresses the companion VMR field for that species.
 | `config_miem_diagnostic_sectors` | empty | Exact MIEM sector names to expose |
 | `config_miem_diagnostic_categories` | empty | Nonnegative category IDs to expose |
 | `config_miem_layered_diagnostics` | `.false.` | Add per-layer total and requested group diagnostics |
-| `config_miem_max_diagnostic_fields` | `256` | Hard cap for expanded layered diagnostic fields |
+| `config_miem_max_diagnostic_fields` | `256` | Cap on species × requested sector/category groups, times `nVertLevels` when layered diagnostics are enabled |
 
 Total fields use `emis_<species>`. Layered totals append `_layer`.
 Requested groups use sanitized names such as
@@ -69,9 +69,9 @@ documented in [Data and Provenance](Data-and-Provenance).
 
 | Option | Default | Meaning |
 |---|---:|---|
-| `config_lnox_source_rate` | `0.0` ppbv s-1 | Source at the reference vertical-velocity excess; zero disables |
-| `config_lnox_w_threshold` | `5.0` m s-1 | Minimum vertical velocity |
-| `config_lnox_w_ref` | `10.0` m s-1 | Scale for velocity above the threshold |
+| `config_lnox_source_rate` | `0.0` ppbv s-1 | Altitude mode: source at the reference vertical-velocity excess. Isotherm mode: constant source. Zero disables |
+| `config_lnox_w_threshold` | `5.0` m s-1 | Minimum vertical velocity in both modes |
+| `config_lnox_w_ref` | `10.0` m s-1 | Scale for velocity above the threshold; a nonpositive value disables lightning NOx in either mode |
 | `config_lnox_z_min` | `5000.0` m | Lower altitude bound above mean sea level |
 | `config_lnox_z_max` | `12000.0` m | Upper altitude bound above mean sea level |
 | `config_lnox_nox_tau` | `0.0` s | Optional timescale for matching `LOSS.*` reactions; zero disables |
@@ -97,8 +97,6 @@ MICM plus TUV-x:
 ```fortran
 &chemistry
     config_micm_file = 'chapman_nox.yaml'
-    config_chem_substeps = 1
-    config_micm_relative_tolerance = 1.0e-15
 /
 
 &photolysis

@@ -24,7 +24,7 @@ Record these items before launching or comparing a CheMPAS-A run.
       used.
 - [ ] Host data root and the active or archived case-output directory
       recorded.
-- [ ] Container qualification is not treated as validation of an untested
+- [ ] A passing container run is not treated as validation of an untested
       mechanism, forcing data set, duration, or MPI decomposition.
 
 ## Configuration
@@ -52,21 +52,22 @@ Record these items before launching or comparing a CheMPAS-A run.
 - [ ] MIEM uses a Gregorian calendar and never extrapolates in time.
 - [ ] TUV-x `data/` comes from the pinned MUSICA revision.
 
-## Global A/B/C experiment
+## Global emissions experiment
 
-- [ ] A has no `config_miem_file`.
-- [ ] B stages only the CAMS inventory and `global_mvp_cams.yaml`.
-- [ ] C stages both inventories and `global_mvp_cams_finn.yaml`.
+- [ ] No Surface Emissions leaves `config_miem_file` empty.
+- [ ] Anthropogenic Emissions stages only the CAMS inventory and `global_mvp_cams.yaml`.
+- [ ] Anthropogenic + Fire Emissions stages both inventories and
+      `global_mvp_cams_finn.yaml`.
 - [ ] CAMS `awb` is absent from the applied sums.
 - [ ] FINN uses direct provider CO, NO, and NO2 and surface injection.
-- [ ] Lightning NOx is disabled in all three members.
-- [ ] All members use the same meteorology, chemistry initial state,
+- [ ] Lightning NOx is disabled in all three scenarios.
+- [ ] All scenarios use the same meteorology, chemistry initial state,
       prescribed O3, decomposition, and output times.
 
-## Output acceptance
+## Output checks
 
-- [ ] The rank-zero log reports the expected source/MUSICA identity and normal
-      completion.
+- [ ] The rank-zero log reports the expected source revision and MICM version
+      and normal completion.
 - [ ] No chemistry step exceeded the configured consecutive failure limit.
 - [ ] All expected `j_<reaction>` and `emis_<species>` fields exist and
       are finite.

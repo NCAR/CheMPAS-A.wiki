@@ -3,9 +3,10 @@ species: []
 phases: []
 reactions: []
 
-# Member B: the harmonized non-fire CAMS source group. The exact-grid file
-# retains individual provider-sector fields for offline diagnostics, while the
-# audited no-awb sums are the sole fields applied to chemistry.
+# Anthropogenic Emissions scenario: the harmonized non-fire CAMS source group. The
+# exact-grid file retains individual provider-sector fields for offline
+# diagnostics, while the no-awb sums are the sole fields applied to
+# chemistry.
 emissions:
   inventories:
     - name: CAMS-GLOB-ANT v6.2 harmonized non-fire NO NO2 CO

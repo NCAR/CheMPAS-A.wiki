@@ -2,8 +2,9 @@
 
 NSF NCAR publishes the MPAS meshes, decompositions, and starting namelists for
 the [official idealized cases](https://www2.mmm.ucar.edu/projects/mpas/site/downloads/idealized.html).
-CheMPAS-A's copies preserve the tested dynamics settings and add small
-chemistry configurations.
+CheMPAS-A's copies keep the archive dynamics settings and add small chemistry
+configurations. The ABBA examples also set `config_scalar_advection = true`
+(the archives ship `false`) so that the chemistry tracers are transported.
 
 Download the corresponding archives:
 
@@ -50,6 +51,18 @@ Expected initialization messages include runtime registration of A, B, and AB.
 The history `scalars` array carries their authoritative dry-air mass mixing
 ratios.
 
+## Supercell ABBA
+
+The [Docker](Docker) workflow's `supercell-abba` case runs the ABBA mechanism
+on the supercell mesh. It uses the release `test_cases/supercell/` files with
+`config_micm_file = 'abba.yaml'`, sets qA = qB = 0, and gives qAB a two-wave
+horizontal pattern between 0.2 and 1.0:
+
+```bash
+python scripts/init_tracer_sine.py -i supercell_init.nc -t qAB --create \
+  --waves-x 2 --amplitude 0.4 --offset 0.6
+```
+
 ## Supercell lightning NOx
 
 The supercell configuration combines Kessler microphysics with a three-species
@@ -71,16 +84,22 @@ Manual setup:
 3. Stage the mechanism and TUV-x configuration beside the namelist.
 4. Link `data` to the pinned MUSICA `configs/tuvx/data` directory.
 5. Run `init_atmosphere_model` to create `supercell_init.nc`.
-6. Launch `atmosphere_model` using a supplied
+6. Initialize the chemistry tracers with the release script
+   `scripts/init_lnox_o3.py -i supercell_init.nc` (NO = 0, NO2 = 0,
+   O3 = 50 ppbv). Without this step all three tracers start at zero.
+7. Launch `atmosphere_model` using a supplied
    `supercell.graph.info.part.N`.
 
 The example uses fixed solar coordinates at 35.86 degrees N, 97.93 degrees W,
-a static 45-100 km upper column, a 600 s TUV-x update interval, and altitude
-gating between 5 and 12 km MSL. Its one-minute duration is a coupling smoke
-case, not a lightning-emissions climatology.
+a static 50-100 km upper column, a 600 s TUV-x update interval, and altitude
+gating between 5 and 12 km MSL. It starts at 18:00 UTC, when the fixed column
+is in daylight; the release `test_cases/supercell/` template starts at
+00:00 UTC, after local sunset at these coordinates, so its photolysis rates
+stay near zero. The one-minute duration and 30 s output interval make this a
+short coupling check, not a lightning-emissions climatology.
 
 ## File integrity
 
 Do not combine a namelist from one case with another case's streams or
-decomposition prefix. MPAS input filenames are part of the configuration
-contract, and chemistry adds no automatic filename discovery.
+decomposition prefix. MPAS input filenames are part of the
+configuration, and chemistry adds no automatic filename discovery.

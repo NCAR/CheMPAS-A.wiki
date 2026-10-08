@@ -3,9 +3,10 @@ species: []
 phases: []
 reactions: []
 
-# Member C: the same harmonized CAMS source group as member B plus a physically
-# separate FINN fire inventory. CAMS awb is absent from the CAMS package and
-# from this configuration; FINN alone represents open burning.
+# Anthropogenic + Fire Emissions scenario: the harmonized CAMS source group of the
+# Anthropogenic Emissions scenario plus a physically separate FINN fire inventory.
+# CAMS awb is absent from the CAMS package and from this configuration; FINN
+# alone represents open burning.
 emissions:
   inventories:
     - name: CAMS-GLOB-ANT v6.2 harmonized non-fire NO NO2 CO

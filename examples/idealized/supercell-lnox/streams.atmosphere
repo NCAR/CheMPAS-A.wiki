@@ -8,6 +8,7 @@
 
 <immutable_stream name="restart"
                   type="input;output"
+                  io_type="netcdf"
                   filename_template="restart.$Y-$M-$D_$h.$m.$s.nc"
                   input_interval="initial_only"
                   output_interval="2:00:00"/>

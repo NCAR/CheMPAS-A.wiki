@@ -5,16 +5,18 @@ chemistry. The atmosphere core couples MPAS transport and meteorology to
 [MUSICA](https://github.com/NCAR/MUSICA): MICM integrates gas-phase chemistry,
 TUV-x supplies photolysis rates, and MIEM applies offline emissions.
 
-This wiki documents the implementation currently present on the
-[`chempas-a` branch](https://github.com/NCAR/CheMPAS-A/tree/chempas-a). It
-also contains the namelists, streams files, chemistry configurations, data
-contracts, and manual staging instructions needed to reconstruct the example
-runs. The source branch also provides a minimal [Docker](Docker) workflow for
+This wiki documents the CheMPAS-A 26.08 MVP release,
+[`v2026.08.01`](https://github.com/NCAR/CheMPAS-A/tree/v2026.08.01). It also contains the
+namelists, streams files, chemistry configurations, data contracts, and manual
+staging instructions needed to reconstruct the example runs. The release also
+provides a minimal [Docker](Docker) workflow for
 three bounded demonstration cases; the wiki's `examples/` tree remains
 declarative and contains no run automation.
 
 ## Start here
 
+- [Read the CheMPAS-A documentation](https://chempas-a.readthedocs.io/):
+  User's Guide, tutorial, and developer notes
 - [Build CheMPAS-A and its pinned MUSICA dependency](Building)
 - [Build and run the three-case Docker workflow](Docker)
 - [Stage and launch a first run](Getting-Started)
