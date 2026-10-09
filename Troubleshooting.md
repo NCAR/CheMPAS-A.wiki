@@ -12,7 +12,8 @@ pkg-config --variable=miem_enabled musica-fortran
 pkg-config --variable=tuvx_enabled musica-fortran
 ```
 
-Put the pinned package's `lib/pkgconfig` first in `PKG_CONFIG_PATH`.
+Put the pinned package's `lib/pkgconfig` (`lib64/pkgconfig` on Derecho) first
+in `PKG_CONFIG_PATH`.
 Rebuild MUSICA and MPAS with the same compiler family and compatible NetCDF
 libraries if the metadata is correct but the link probe fails.
 

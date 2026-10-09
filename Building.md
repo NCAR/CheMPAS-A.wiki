@@ -13,7 +13,7 @@ workflows.
 |---|---|---|
 | Ubuntu 24.04 | `gfortran` | GCC/gfortran with Open MPI |
 | macOS | `llvm` | Apple clang/clang++ and Homebrew LLVM flang |
-| Derecho CPU | `cray` | Cray `cc`, `CC`, and `ftn` wrappers |
+| Derecho CPU | `gfortran` | GCC 14.3.0 with Cray MPICH (NCAR `mpicc`, `mpicxx`, and `mpif90` wrappers) |
 
 Do not reuse `.mod` or object files across compiler families. Build PIO,
 MUSICA-Fortran, NetCDF-Fortran, and CheMPAS-A with one compatible toolchain,
@@ -215,12 +215,56 @@ cmake --build MUSICA-CheMPAS-A/build-macos-llvm --parallel 8
 cmake --install MUSICA-CheMPAS-A/build-macos-llvm
 ```
 
-## Derecho with the Cray programming environment
+## Derecho with GCC
+
+Derecho users can link against a shared, prebuilt PIO and MUSICA installation
+(option A) or build both themselves (option B). Both options use
+`ncarenv/25.10` with GCC 14.3.0, Cray MPICH, and the NCAR MPI compiler wrappers
+(`mpicc`, `mpicxx`, `mpif90`). A CheMPAS-A build, and every PBS run script,
+must load the same modules as the libraries it links.
+
+Use `gcc/14.3.0`, not `gcc/12.5.0`. GCC 12's C++ library has no `<format>`,
+which MechanismConfiguration requires with `MUSICA_USE_FMT=OFF`.
+
+The Cray compilers (CCE 19.0.0) do not currently work for this build. TUV-x
+does not compile without a source patch (`ftn-629` in its `get_updater`
+functions). CCE's C++ compiler is pinned to GCC 12's C++ library, so `<format>`
+is missing. And the Cray `ftn` driver aborts during the final CheMPAS-A link
+(`add_cce_postlink: Assertion 'clangrt_path != NULL' failed`).
+
+### Option A: use the shared PIO and MUSICA installation
+
+PIO 2.6.9 and MUSICA 0.16.5 (revision `1403e3d22717bc87f3bf9d0aa591caf039c92bbc`)
+are installed under `/glade/work/fillmore/chempas-a/ncarenv-25.10-gcc`. They
+were built with `ncarenv/25.10`, GCC 14.3.0, Cray MPICH 8.1.32, NetCDF 4.9.3
+(NetCDF-Fortran 4.6.2), and PnetCDF 1.14.1, and the MUSICA build passes all 30
+MUSICA unit tests. The `env.sh` in that directory does three things:
+
+- purges your loaded modules and loads exactly that module set;
+- exports `MUSICA_REV`, `NETCDF`, `NETCDFF`, `PNETCDF`, `CHEMPAS_DEPS`, `PIO`,
+  `MUSICA_PREFIX`, `CHEMPAS_MAKE_TARGET`, and `PKG_CONFIG_PATH`; and
+- stops with an error if the active `gfortran` is not the one that built
+  MUSICA.
+
+```bash
+source /glade/work/fillmore/chempas-a/ncarenv-25.10-gcc/env.sh
+```
+
+Then continue with [Verify the MUSICA installation](#verify-the-musica-installation)
+and [Build and link the CheMPAS-A cores](#build-and-link-the-chempas-a-cores).
+Source the same `env.sh` in PBS run scripts.
+
+`BUILD-INFO.md` in the same directory records how the libraries were built and
+tested. The TUV-x data from the pinned MUSICA revision is in
+`$MUSICA_PREFIX/share/tuvx/data`. In run directories, link it as `data` in
+place of a MUSICA checkout's `configs/tuvx/data`.
+
+### Option B: build PIO and MUSICA yourself
 
 Build on a compute node rather than a shared login node. Start an
 [interactive development job](https://ncar-hpc-docs.readthedocs.io/en/latest/pbs/),
-pin [`ncarenv/25.10`](https://arc.ucar.edu/articles/1006), select CCE, and load
-compiler-matched I/O libraries. Replace `YOUR_PROJECT_CODE` below:
+pin [`ncarenv/25.10`](https://arc.ucar.edu/articles/1006), select GCC 14.3.0,
+and load compiler-matched I/O libraries. Replace `YOUR_PROJECT_CODE` below:
 
 ```bash
 export PROJECT_CODE=YOUR_PROJECT_CODE
@@ -229,51 +273,55 @@ qinteractive -A "$PROJECT_CODE" -l walltime=02:00:00
 module --force purge
 module load ncarenv/25.10
 module reset
-module swap intel cce
+module swap intel gcc/14.3.0
 module load cmake netcdf parallel-netcdf
 module -t list
 
-command -v cc CC ftn cmake pkg-config nc-config nf-config pnetcdf-config
+command -v mpicc mpicxx mpif90 mpifort cmake pkg-config nc-config nf-config pnetcdf-config
 
 export NETCDF="$(nc-config --prefix)"
 export NETCDFF="$(nf-config --prefix)"
 export PNETCDF="$(pnetcdf-config --prefix)"
-export CHEMPAS_DEPS="/glade/work/$USER/chempas-a/ncarenv-25.10-cce"
+export CHEMPAS_DEPS="/glade/work/$USER/chempas-a/ncarenv-25.10-gcc"
 export PIO="$CHEMPAS_DEPS/pio-2.6.9"
-export MUSICA_PREFIX="$CHEMPAS_DEPS/musica-$MUSICA_REV"
-export CHEMPAS_MAKE_TARGET=cray
+export MUSICA_PREFIX="$CHEMPAS_DEPS/musica-0.16.5"
+export CHEMPAS_MAKE_TARGET=gfortran
 ```
 
-Build PIO 2.6.9 with the same Cray wrappers and I/O modules:
+Build PIO 2.6.9 with the same MPI wrappers and I/O modules:
 
 ```bash
 git clone --depth 1 --branch pio2_6_9 \
   https://github.com/NCAR/ParallelIO.git ParallelIO-2.6.9
-cmake -S ParallelIO-2.6.9 -B ParallelIO-2.6.9/build-derecho-cce \
+cmake -S ParallelIO-2.6.9 -B ParallelIO-2.6.9/build-derecho-gcc \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX="$PIO" \
-  -DCMAKE_C_COMPILER=cc \
-  -DCMAKE_Fortran_COMPILER=ftn \
+  -DCMAKE_C_COMPILER=mpicc \
+  -DCMAKE_Fortran_COMPILER=mpifort \
   -DPIO_ENABLE_TIMING=OFF \
   -DPIO_ENABLE_TESTS=OFF
-cmake --build ParallelIO-2.6.9/build-derecho-cce --parallel 8
-cmake --install ParallelIO-2.6.9/build-derecho-cce
+cmake --build ParallelIO-2.6.9/build-derecho-gcc --parallel 8
+cmake --install ParallelIO-2.6.9/build-derecho-gcc
 ```
 
 Do not load Derecho's `musica/0.10.1` module; it is too old and lacks the
-required MIEM revision/API. Build the pinned MUSICA package with the Cray
-wrappers:
+required MIEM revision/API. Build the pinned MUSICA package with the MPI
+wrappers. Set `MUSICA_ENABLE_TESTS=OFF`: `BUILD_TESTING=OFF` does not disable
+MUSICA's unit tests, and on Derecho they fail to link. The NCAR compiler
+wrappers add `-I/glade/u/apps/derecho/25.10/opt/view/include`, which puts a
+newer system googletest ahead of MUSICA's pinned copy.
 
 ```bash
-cmake -S MUSICA-CheMPAS-A -B MUSICA-CheMPAS-A/build-derecho-cce \
+cmake -S MUSICA-CheMPAS-A -B MUSICA-CheMPAS-A/build-derecho-gcc \
   -DFETCHCONTENT_TRY_FIND_PACKAGE_MODE=NEVER \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX="$MUSICA_PREFIX" \
-  -DCMAKE_C_COMPILER=cc \
-  -DCMAKE_CXX_COMPILER=CC \
-  -DCMAKE_Fortran_COMPILER=ftn \
+  -DCMAKE_C_COMPILER=mpicc \
+  -DCMAKE_CXX_COMPILER=mpicxx \
+  -DCMAKE_Fortran_COMPILER=mpifort \
   -DBUILD_SHARED_LIBS=OFF \
   -DBUILD_TESTING=OFF \
+  -DMUSICA_ENABLE_TESTS=OFF \
   -DMUSICA_BUILD_FORTRAN_INTERFACE=ON \
   -DMUSICA_ENABLE_MPI=ON \
   -DMUSICA_ENABLE_MICM=ON \
@@ -282,21 +330,79 @@ cmake -S MUSICA-CheMPAS-A -B MUSICA-CheMPAS-A/build-derecho-cce \
   -DMUSICA_ENABLE_CARMA=OFF \
   -DMUSICA_ENABLE_MIAM=OFF \
   -DMUSICA_USE_FMT=OFF
-cmake --build MUSICA-CheMPAS-A/build-derecho-cce --parallel 8
-cmake --install MUSICA-CheMPAS-A/build-derecho-cce
+cmake --build MUSICA-CheMPAS-A/build-derecho-gcc --parallel 8
+cmake --install MUSICA-CheMPAS-A/build-derecho-gcc
 ```
 
-Use the same `ncarenv`, CCE, MPI, and I/O module list in PBS run scripts. NSF
+Use the same `ncarenv`, GCC, MPI, and I/O module list in PBS run scripts. NSF
 NCAR documents the wrappers and hierarchical modules in
 [Compiling Code on Derecho](https://ncar-hpc-docs.readthedocs.io/en/latest/compute-systems/derecho/compiling-code-on-derecho/).
+
+#### Optional: run MUSICA's unit tests
+
+To check a MUSICA build, configure a separate tree with the tests enabled and
+without the system googletest include:
+
+```bash
+(
+  unset NCAR_INC_0_COMMON
+  cmake -S MUSICA-CheMPAS-A -B MUSICA-CheMPAS-A/build-derecho-gcc-tests \
+    -DFETCHCONTENT_TRY_FIND_PACKAGE_MODE=NEVER \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_C_COMPILER=mpicc \
+    -DCMAKE_CXX_COMPILER=mpicxx \
+    -DCMAKE_Fortran_COMPILER=mpifort \
+    -DBUILD_SHARED_LIBS=OFF \
+    -DMUSICA_ENABLE_TESTS=ON \
+    -DMUSICA_BUILD_FORTRAN_INTERFACE=ON \
+    -DMUSICA_ENABLE_MPI=ON \
+    -DMUSICA_ENABLE_MICM=ON \
+    -DMUSICA_ENABLE_MIEM=ON \
+    -DMUSICA_ENABLE_TUVX=ON \
+    -DMUSICA_ENABLE_CARMA=OFF \
+    -DMUSICA_ENABLE_MIAM=OFF \
+    -DMUSICA_USE_FMT=OFF
+  cmake --build MUSICA-CheMPAS-A/build-derecho-gcc-tests --parallel 8
+)
+```
+
+MUSICA registers each test as `mpirun -v -np 2 <test>`, but Derecho has no
+`mpirun` executable. Its PALS `mpiexec` also needs a host list outside a
+multi-node job. A small wrapper runs the tests on two ranks on the current
+node:
+
+```bash
+mkdir -p mpirun-shim
+cat > mpirun-shim/mpirun <<'EOF'
+#!/bin/bash
+# MUSICA tests call "mpirun -v -np N <test>"; run them with PALS on this node
+np=1
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -v) shift ;;
+    -np|-n) np="$2"; shift 2 ;;
+    *) break ;;
+  esac
+done
+exec mpiexec --hosts localhost -n "$np" "$@"
+EOF
+chmod +x mpirun-shim/mpirun
+
+PATH="$PWD/mpirun-shim:$PATH" \
+  ctest --test-dir MUSICA-CheMPAS-A/build-derecho-gcc-tests --output-on-failure
+```
+
+All 30 tests pass with the `ncarenv/25.10` GCC 14.3.0 stack.
 
 ## Verify the MUSICA installation
 
 After completing one platform section, put the private installation first in
-`PKG_CONFIG_PATH` and verify its recorded build metadata:
+`PKG_CONFIG_PATH` and verify its recorded build metadata. CMake installs the
+libraries in `lib64` on Derecho and in `lib` on Ubuntu and macOS, so the path
+lists both:
 
 ```bash
-export PKG_CONFIG_PATH="${MUSICA_PREFIX}/lib/pkgconfig${PKG_CONFIG_PATH:+:${PKG_CONFIG_PATH}}"
+export PKG_CONFIG_PATH="${MUSICA_PREFIX}/lib64/pkgconfig:${MUSICA_PREFIX}/lib/pkgconfig${PKG_CONFIG_PATH:+:${PKG_CONFIG_PATH}}"
 
 test "$(pkg-config --modversion musica-fortran)" = 0.16.5
 test "$(pkg-config --variable=source_revision musica-fortran)" = "$MUSICA_REV"
