@@ -1,5 +1,12 @@
 # CheMPAS-A
 
+> **Warning**
+>
+> CheMPAS-A is still very much work in progress and there is no published
+> description available yet. While the code is available, there are no
+> guarantees that any of it works out of the box and scientific validation
+> is still ongoing.
+
 CheMPAS-A is an MPAS-Atmosphere fork with online, mechanism-configurable
 chemistry. The atmosphere core couples MPAS transport and meteorology to
 [MUSICA](https://github.com/NCAR/MUSICA): MICM integrates gas-phase chemistry,
