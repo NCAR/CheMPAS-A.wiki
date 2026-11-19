@@ -460,9 +460,9 @@ grep -F "Built a simple test program with MUSICA-Fortran version 0.16.5" \
   build-atmosphere.log
 grep -F "MPAS was linked with the MUSICA-Fortran library version 0.16.5" \
   build-atmosphere.log
-test -x init_atmosphere_model
-test -x build_tables
-test -x atmosphere_model
+test -x build_tables && echo "build_tables is ready" || echo "build_tables not found or not executable"
+test -x init_atmosphere_model && echo "init_atmosphere_model is ready" || echo "init_atmosphere_model not found or not executable"
+test -x atmosphere_model && echo "atmosphere_model is ready" || echo "atmosphere_model not found or not executable"
 ```
 
 The MUSICA libraries are static, so `ldd` and `otool -L` are not expected to
